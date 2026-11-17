@@ -37,8 +37,12 @@ export function renderEmail(email: Email): { text: string; html: string } {
   return { text, html };
 }
 
+/** Addresses under .example are reserved and can never be delivered (sample and demo users); they are skipped. */
+export const undeliverable = (to: string) => /.example$/i.test(to.trim());
+
 export class SmtpEmailSender extends EmailSender {
   private readonly transport;
+  private readonly logger = new Logger('Email');
 
   constructor(
     smtpUrl: string,
@@ -49,6 +53,10 @@ export class SmtpEmailSender extends EmailSender {
   }
 
   async send(email: Email): Promise<void> {
+    if (undeliverable(email.to)) {
+      this.logger.log(`Not sent to ${email.to} (a .example address): ${email.subject}`);
+      return;
+    }
     await this.transport.sendMail({ from: this.from, to: email.to, subject: email.subject, ...renderEmail(email) });
   }
 }

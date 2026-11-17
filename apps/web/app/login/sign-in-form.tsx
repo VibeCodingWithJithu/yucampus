@@ -1,7 +1,8 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { SessionResponse } from '@yucampus/types';
+import { useQuery } from '@tanstack/react-query';
+import type { SessionResponse, SignInMethods } from '@yucampus/types';
 import { Button, Field, cn } from '@yucampus/ui';
 import { passwordLoginSchema, requestOtpSchema, verifyOtpSchema } from '@yucampus/validation';
 import Link from 'next/link';
@@ -22,7 +23,11 @@ const METHODS: { id: Method; label: string }[] = [
 const RESEND_AFTER_SECONDS = 30;
 
 export function SignInForm() {
-  const [method, setMethod] = useState<Method>('mobile');
+  const [chosen, setMethod] = useState<Method>('mobile');
+  // "Mobile OTP" only where the server can send SMS (not yet in production); otherwise email and password alone.
+  const methods = useQuery({ queryKey: ['sign-in-methods'], queryFn: () => api<SignInMethods>('/auth/methods', { auth: false }), retry: false });
+  const mobile = methods.data?.mobile ?? false;
+  const method: Method = mobile ? chosen : 'email';
   const { status } = useAuth();
   const router = useRouter();
 
@@ -33,22 +38,24 @@ export function SignInForm() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div role="group" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 rounded-[10px] bg-track p-1">
-        {METHODS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={method === id}
-            onClick={() => setMethod(id)}
-            className={cn(
-              'h-11 cursor-pointer rounded-control text-sm font-semibold',
-              method === id ? 'bg-surface text-primary shadow-[0_1px_3px_rgba(18,23,51,0.12)]' : 'text-muted',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {mobile ? (
+        <div role="group" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 rounded-[10px] bg-track p-1">
+          {METHODS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={method === id}
+              onClick={() => setMethod(id)}
+              className={cn(
+                'h-11 cursor-pointer rounded-control text-sm font-semibold',
+                method === id ? 'bg-surface text-primary shadow-[0_1px_3px_rgba(18,23,51,0.12)]' : 'text-muted',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {method === 'mobile' ? <MobileSignIn /> : <EmailSignIn />}
       <SsoButtons />
     </div>

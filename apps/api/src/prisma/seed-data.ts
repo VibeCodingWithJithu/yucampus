@@ -122,17 +122,42 @@ export async function seedRules(prisma: PrismaClient, { demo = true }: { demo?: 
 
 /** The rules plus one dummy college and the sample team account, for local work and tests. Never in production. */
 export async function seed(prisma: PrismaClient): Promise<void> {
-  const { frameworkIds, templates } = await seedRules(prisma);
+  const rules = await seedRules(prisma);
+  const passwordHash = await hashPassword(SAMPLE_PASSWORD);
+  await seedSampleCollege(prisma, rules, {
+    subdomain: SAMPLE_SUBDOMAIN,
+    name: 'Sri Example Institute of Engineering',
+    emailDomain: 'sample-college.example',
+    passwordHash,
+  });
+
+  // A sample YuCampus team account for the platform panel (/admin). Dummy, like everything in the seed.
+  if (!(await prisma.platformAdmin.findUnique({ where: { email: SAMPLE_PLATFORM_ADMIN.email } }))) {
+    await prisma.platformAdmin.create({ data: { ...SAMPLE_PLATFORM_ADMIN, passwordHash, status: 'active' } });
+  }
+}
+
+/**
+ * One dummy affiliated engineering college: NAAC cycle, NIRF Engineering, academic years, key dates, four departments
+ * with programmes, and one person per role (emails at emailDomain, which should end in .example so nothing is ever
+ * delivered). Used for the local sample college and the live demo college (pnpm db:demo). Safe to run again;
+ * setPasswords: true gives existing users passwordHash as well.
+ */
+export async function seedSampleCollege(
+  prisma: PrismaClient,
+  { frameworkIds, templates }: Awaited<ReturnType<typeof seedRules>>,
+  options: { subdomain: string; name: string; emailDomain: string; passwordHash: string; setPasswords?: boolean },
+): Promise<string> {
   // The sample college is an affiliated college.
   const framework = { id: templates['naac-raf-affiliated.json']! };
 
   const college = await prisma.college.upsert({
-    where: { subdomain: SAMPLE_SUBDOMAIN },
+    where: { subdomain: options.subdomain },
     update: {},
     create: {
-      name: 'Sri Example Institute of Engineering',
+      name: options.name,
       type: 'affiliated',
-      subdomain: SAMPLE_SUBDOMAIN,
+      subdomain: options.subdomain,
       state: 'Andhra Pradesh',
     },
   });
@@ -228,11 +253,14 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     }
   }
 
-  let passwordHash: string | undefined;
-  for (const { name, email, mobile, roles } of SAMPLE_USERS) {
+  const { passwordHash } = options;
+  for (const { name, email: sampleEmail, mobile, roles } of SAMPLE_USERS) {
+    const email = sampleEmail.replace('@sample-college.example', '@' + options.emailDomain);
     const existing = await prisma.user.findFirst({ where: { collegeId, email } });
-    if (existing) continue;
-    passwordHash ??= await hashPassword(SAMPLE_PASSWORD);
+    if (existing) {
+      if (options.setPasswords) await prisma.user.update({ where: { id: existing.id }, data: { passwordHash, status: 'active' } });
+      continue;
+    }
     const user = await prisma.user.create({
       data: { collegeId, name, email, mobile, passwordHash, status: 'active' },
     });
@@ -245,10 +273,5 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       })),
     });
   }
-
-  // A sample YuCampus team account for the platform panel (/admin). Dummy, like everything in the seed.
-  if (!(await prisma.platformAdmin.findUnique({ where: { email: SAMPLE_PLATFORM_ADMIN.email } }))) {
-    passwordHash ??= await hashPassword(SAMPLE_PASSWORD);
-    await prisma.platformAdmin.create({ data: { ...SAMPLE_PLATFORM_ADMIN, passwordHash, status: 'active' } });
-  }
+  return collegeId;
 }

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { SessionResponse, SessionUser } from '@yucampus/types';
+import type { SessionResponse, SessionUser, SignInMethods } from '@yucampus/types';
 import {
   type ForgotPasswordInput,
   type PasswordLoginInput,
@@ -21,6 +21,7 @@ import { ZodQuery } from '../common/params.js';
 import { ApiZodBody, ZodPipe } from '../common/zod.js';
 import { AppConfig } from '../config.js';
 import { AuthService, type StartedSession } from './auth.service.js';
+import { OtpSender } from './otp-sender.js';
 import { SsoService, isSsoProvider } from './sso.service.js';
 import { CurrentUser, Public } from './decorators.js';
 import type { AuthUser } from './tokens.service.js';
@@ -45,6 +46,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly config: AppConfig,
     private readonly sso: SsoService,
+    private readonly otp: OtpSender,
   ) {}
 
   @Public()
@@ -147,6 +149,13 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<SessionResponse> {
     return this.finish(response, await this.auth.setPassword(college, body.token, body.password));
+  }
+
+  @Public()
+  @Get('methods')
+  @ApiOperation({ summary: 'Sign-in methods this server offers besides email and password (mobile: SMS codes can be sent)' })
+  methods(): SignInMethods {
+    return { mobile: this.otp.available };
   }
 
   @Public()

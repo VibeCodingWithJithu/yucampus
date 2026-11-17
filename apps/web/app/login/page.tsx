@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Sign in' };
 
 export default function LoginPage() {
   return (
-    <AuthLayout title="Sign in" description="Use the email or mobile number your college registered.">
+    <AuthLayout title="Sign in" description="Use the email your college registered.">
       <SignInForm />
     </AuthLayout>
   );

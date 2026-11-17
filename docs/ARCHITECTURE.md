@@ -109,6 +109,10 @@ the admin./ to /admin redirect moved into the web app so both setups have it. Gu
 passes through Cloudflare (the open CDN question above); stored data stays on the computer in India. Moving to a
 rented server later means running the same tunnel setup there; the addresses stay. (docs/DEPLOY.md, with Caddy
 and yucampus.yubhiantechnologies.in, stays for a server without Cloudflare.) Needs: the computer always on, BitLocker on its disk.
+Product page and demo (decided 2026-11-17): the web app serves the product page at /welcome and shows it at
+the root of yucampus.<rootDomain> (a reserved name) through a host-matched rewrite, so it needs no separate site.
+The demo college is an ordinary college at demo.<rootDomain> (reserved, so only the db:demo script can create it).
+Emails to addresses under .example (reserved, never deliverable; used by sample and demo users) are skipped.
 Premium option later: separate database per college.
 
 ## Performance rules

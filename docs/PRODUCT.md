@@ -227,3 +227,14 @@ Setup -> faculty upload -> IQAC review/approve -> readiness tracking -> export.
 
 ## Business model
 Yearly subscription per college (by size and modules). Sales via free online demo; onboarding and training online.
+
+## Product page and demo college (decided 2026-11-17)
+- Product page at yucampus.<rootDomain> (https://yucampus.yubhiantechnologies.in): the link on Yubhian's website and
+  in marketing. What YuCampus does and for whom, "Book a demo" by email to info@yubhiantechnologies.in. Real
+  features only: no made-up numbers, customers or testimonials, and no NAAC/NBA/NIRF/AISHE logos (names only).
+  Features not built yet are not offered (no billing, SMS, WhatsApp or AI on the page).
+- Demo college at demo.<rootDomain>: the sample college's layout (departments, programmes, years, one person per
+  role) with dummy data, created by `pnpm db:demo`. Its password is random, printed by the command, and given out by
+  the team per demo; it is not on the product page, because anyone signed in can upload files. Running the
+  command again sets a new password.
+- Sign-in shows "Mobile OTP" only where the server can send SMS (not yet in production).
