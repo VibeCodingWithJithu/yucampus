@@ -37,7 +37,9 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div className="flex items-center gap-3">
-            <Logo />
+            <Link href="/admin" aria-label="Team panel home" className="rounded-control">
+              <Logo />
+            </Link>
             <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">Team panel</span>
           </div>
           <div className="flex items-center gap-3">

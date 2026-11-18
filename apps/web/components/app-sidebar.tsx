@@ -47,7 +47,9 @@ export function AppSidebar({ user, roles, grants }: { user: SessionUser; roles: 
     // person and Sign out stay at the bottom while the page scrolls.
     <aside className="flex flex-none flex-col border-b border-border bg-surface lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:border-r lg:border-b-0">
       <div className="flex items-center justify-between px-4 py-3 lg:px-6 lg:pt-6 lg:pb-0">
-        <Logo />
+        <Link href="/dashboard" aria-label="YuCampus dashboard" className="rounded-control">
+          <Logo />
+        </Link>
         <button
           type="button"
           aria-expanded={open}
