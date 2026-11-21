@@ -40,6 +40,15 @@ Hyderabad. Everything in this guide runs on it unchanged.
    - Networking: create a new virtual cloud network with a **public subnet**, and **assign a public IPv4 address**
    - SSH keys: **Generate a key pair for me** and download both keys
    - Click **Create**. If it says "Out of capacity", try again later or pick another availability domain.
+     Mumbai and Hyderabad have one availability domain each, so "later" is the only choice there. Check the shape
+     before clicking: when Ampere is full the form can fall back to **VM.Standard.E2.1.Micro** (1 GB memory), which
+     is too small for YuCampus and cannot be resized.
+   - To keep trying automatically from a Windows PC: install the Oracle CLI (`py -m pip install --user oci-cli`),
+     add an API key (profile icon → **My profile → API keys → Add API key**; save the private key and the shown
+     configuration as `%USERPROFILE%\.oci\config`), then run
+     `powershell -ExecutionPolicy Bypass -File infra\production\oracle-a1-retry.ps1` and leave the window open. It
+     tries every few minutes, never makes a second server, and shows a message with the IP once it succeeds.
+     It needs a public subnet, so create any server once in the console first (the Micro one is enough).
 3. **Make the IP fixed**: instance → **Attached VNICs** → the VNIC → **IPv4 addresses** → edit → **Reserved public
    IP** (free). Note the IP, e.g. `140.238.10.20`.
 4. **Open ports 80 and 443**, in two places:
