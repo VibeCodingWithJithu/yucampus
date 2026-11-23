@@ -238,3 +238,28 @@ Yearly subscription per college (by size and modules). Sales via free online dem
   the team per demo; it is not on the product page, because anyone signed in can upload files. Running the
   command again sets a new password.
 - Sign-in shows "Mobile OTP" only where the server can send SMS (not yet in production).
+
+## Fixes from the QA rounds (decided 2026-11-23)
+Ten QA rounds on 23 November 2026 (functional, forms, auth, navigation, tables, layout, typography, responsive,
+interactive) led to these decisions:
+- New colleges: creating a college from the team panel also creates its current and next academic year
+  (1 July – 30 June, odd and even semester), so the college can be used at once; the admin can change the dates in
+  Institution setup. A college that has no years yet gets them from "Start next year".
+- Sign-in protection: at most 20 sign-in, mobile-code and password-reset requests a minute from one network address
+  (team sign-in: 10), on top of the lock after 5 wrong passwords. Sessions ended because an old sign-in link came back
+  (possible theft) end at once, without the 20-second grace meant for two tabs. Setting a password from an email
+  link lifts a wrong-password lock.
+- An upload link can create one evidence item only (no two items share a stored file).
+- Dates: a task's due date and a survey's closing date cannot be in the past when set; a key date must fall inside
+  its academic year; register dates and years marked "not in the future" in the rules (date of joining, Ph.D. year)
+  cannot be after today.
+- Two departments of a college cannot have the same name.
+- People search matches mobile numbers only when the search is mostly digits.
+- Review queue: shows the oldest 50 waiting items and says how many more there are; the rest come as items are decided.
+- Lists that page while new rows arrive (notifications, audit log) page from a fixed point, so nothing repeats or is
+  skipped.
+- Sign-in returns people to the page they asked for (e.g. a link from a notification email).
+- Each data register can be downloaded with its records.
+- Reviewer notifications open the item to review.
+- Error messages are plain language everywhere, including limits ("Keep this under 200 characters").
+- A YuCampus "page not found" page; an address that is not a college says so on the sign-in page.
