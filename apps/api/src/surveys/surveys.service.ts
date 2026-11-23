@@ -141,6 +141,8 @@ export class SurveysService {
     const parsed = createSurveySchema.safeParse(raw);
     if (!parsed.success) throw apiError(400, 'invalid_input', parsed.error.issues[0]?.message ?? 'Check the values.');
     const input = parsed.data;
+    // A survey cannot close before it opens (decided 2026-11-23).
+    if (input.closesOn && input.closesOn < indiaNow().date) throw apiError(400, 'date_in_past', 'Choose a closing date from today on.');
     const template = this.template(input.templateCode);
     const id = await this.prisma.forTenant(actor.collegeId, async (db) => {
       const year = await db.academicYear.findFirst({ where: { id: input.academicYearId, collegeId: actor.collegeId } });

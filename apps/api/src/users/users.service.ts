@@ -99,7 +99,8 @@ export class UsersService {
             OR: [
               { name: { contains: search, mode: 'insensitive' } },
               { email: { contains: search, mode: 'insensitive' } },
-              { mobile: { contains: search.replace(/\D/g, '') || search } },
+              // Only a search that is mostly digits looks at mobile numbers ("98765 43" yes, "QA Person 0" no).
+              ...(/^[\d\s+()-]{4,}$/.test(search) ? [{ mobile: { contains: search.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '') } }] : []),
             ],
           }
         : {}),

@@ -18,6 +18,7 @@ import { isUniqueViolation, notFound } from '../common/params.js';
 import { AppConfig } from '../config.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService, type TenantClient } from '../prisma/prisma.service.js';
+import { defaultYears } from '../setup/default-years.js';
 import { PlatformAuthService, adminView } from './platform-auth.service.js';
 import type { PlatformActor } from './platform-guard.js';
 
@@ -140,6 +141,10 @@ export class PlatformService {
       await db.auditLog.create({
         data: { collegeId, entity: 'college', entityId: collegeId, action: 'platform_create', after: { by: SUPPORT, name: input.name, subdomain: input.subdomain, plan: input.plan, collegeAdmin: input.adminEmail } },
       });
+      // A college needs a current year before evidence, registers or the dashboard work (QA 2026-11-23).
+      for (const year of defaultYears()) {
+        await db.academicYear.create({ data: { collegeId, label: year.label, startDate: year.startDate, endDate: year.endDate, status: year.status, terms: year.terms as unknown as Prisma.InputJsonValue } });
+      }
       return user.id;
     });
     await this.record(actor, 'college_create', collegeId, { name: input.name, subdomain: input.subdomain, plan: input.plan, collegeAdmin: input.adminEmail });

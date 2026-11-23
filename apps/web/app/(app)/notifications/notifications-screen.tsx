@@ -57,9 +57,17 @@ export function NotificationsScreen() {
 
   const list = useInfiniteQuery({
     queryKey: ['notifications', 'list', filter],
-    queryFn: ({ pageParam }) => api<NotificationPage>(`/notifications?filter=${filter}&page=${pageParam}`),
-    initialPageParam: 1,
-    getNextPageParam: (last, pages) => (pages.reduce((n, page) => n + page.items.length, 0) < last.total ? pages.length + 1 : undefined),
+    // Each older page continues from the last item shown, so a notification arriving meanwhile is not repeated.
+    queryFn: ({ pageParam }) =>
+      api<NotificationPage>(
+        `/notifications?filter=${filter}${pageParam ? `&before=${encodeURIComponent(pageParam.before)}&beforeId=${pageParam.beforeId}` : ''}`,
+      ),
+    initialPageParam: null as { before: string; beforeId: string } | null,
+    getNextPageParam: (last, pages) => {
+      const lastItem = last.items[last.items.length - 1];
+      const shown = pages.reduce((n, page) => n + page.items.length, 0);
+      return lastItem && shown < last.total ? { before: lastItem.createdAt, beforeId: lastItem.id } : undefined;
+    },
   });
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   const unread = list.data?.pages[0]?.unread ?? 0;

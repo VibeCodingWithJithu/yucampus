@@ -19,6 +19,8 @@ export const registerFieldSchema = z
     min: z.number().optional(),
     max: z.number().optional(),
     integer: z.boolean().default(false),
+    /** Dates not after today; year numbers not after this year (e.g. date of joining, Ph.D. year). */
+    notFuture: z.boolean().default(false),
     /** Shown after the value, e.g. "years" or "₹ lakh". */
     unit: z.string().trim().max(20).optional(),
     help: z.string().trim().max(300).optional(),
@@ -63,19 +65,27 @@ export type RegisterValue = string | number | boolean | null;
 const blank = (value: unknown) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 
 /** The validator for one field's value. Empty is always allowed here; `missingFields` reports it. */
-export function registerValueSchema(field: Pick<RegisterField, 'type' | 'options' | 'min' | 'max' | 'integer' | 'label'>) {
+export function registerValueSchema(
+  field: Pick<RegisterField, 'type' | 'options' | 'min' | 'max' | 'integer' | 'label'> & { notFuture?: boolean },
+) {
   const optional = <T extends z.ZodType>(schema: T) =>
     z.preprocess((value) => (blank(value) ? null : typeof value === 'string' ? value.trim() : value), schema.nullable());
+  // "Today" in India, where the colleges are.
+  const today = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
   switch (field.type) {
     case 'number': {
       let number = z.coerce.number({ error: `${field.label}: enter a number` });
       if (field.integer) number = number.int(`${field.label}: enter a whole number`);
       if (field.min !== undefined) number = number.min(field.min, `${field.label}: at least ${field.min}`);
       if (field.max !== undefined) number = number.max(field.max, `${field.label}: at most ${field.max}`);
+      if (field.notFuture) return optional(number.refine((v) => v <= Number(today().slice(0, 4)), `${field.label}: cannot be after this year`));
       return optional(number);
     }
-    case 'date':
-      return optional(z.iso.date(`${field.label}: use a date like 2026-08-20`));
+    case 'date': {
+      const date = z.iso.date(`${field.label}: use a date like 2026-08-20`);
+      if (field.notFuture) return optional(date.refine((v) => v <= today(), `${field.label}: cannot be after today`));
+      return optional(date);
+    }
     case 'boolean':
       return optional(
         z.preprocess(

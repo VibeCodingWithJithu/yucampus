@@ -82,7 +82,8 @@
       "key": "dateOfJoining",
       "label": "Date of joining",
       "type": "date",
-      "required": true
+      "required": true,
+      "notFuture": true
     },
     {
       "key": "experienceYears",
@@ -125,7 +126,8 @@
       "type": "number",
       "integer": true,
       "min": 1950,
-      "max": 2100
+      "max": 2100,
+      "notFuture": true
     },
     {
       "key": "fdpsThisYear",

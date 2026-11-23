@@ -86,6 +86,8 @@ export interface AuditPage extends Page<AuditEntryView> {
   /** For the filters: people and kinds that appear in this college's log. */
   people: { id: string; name: string }[];
   entities: { key: string; label: string }[];
+  /** The moment the list was read; later pages pass it back as `until`. */
+  asOf: string;
 }
 
 /** Rows one CSV download may hold; narrower filters for more. */

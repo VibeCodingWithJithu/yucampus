@@ -166,7 +166,7 @@ export class RegistersService {
       proof: definition.proof,
       singlePerYear: definition.singlePerYear ?? false,
       titleField: definition.titleField,
-      fields: definition.fields.map((f) => ({ ...f, options: f.options, integer: f.integer ?? false, column: f.column ?? false, required: f.required ?? false })),
+      fields: definition.fields.map((f) => ({ ...f, options: f.options, integer: f.integer ?? false, notFuture: f.notFuture ?? false, column: f.column ?? false, required: f.required ?? false })),
       ...summary,
     };
   }

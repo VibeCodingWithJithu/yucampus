@@ -149,7 +149,8 @@ export class AuthService {
     const passwordHash = await hashPassword(password);
     return this.prisma.forTenant(collegeId, async (db) => {
       const { userId, purpose } = await this.links.use(db, collegeId, token);
-      await db.user.update({ where: { id: userId }, data: { passwordHash } });
+      // Choosing a password from an email link also lifts a wrong-password lock.
+      await db.user.update({ where: { id: userId }, data: { passwordHash, failedLogins: 0, lockedUntil: null } });
       // Every session ends at once (deleted, so the reuse grace in refresh() does not apply).
       await db.refreshToken.deleteMany({ where: { collegeId, userId } });
       await db.auditLog.create({
@@ -189,11 +190,9 @@ export class AuthService {
       if (row.revokedAt) {
         const graceEnds = row.revokedAt.getTime() + this.config.refreshReuseGraceSeconds * 1000;
         if (now.getTime() > graceEnds) {
-          // An old token came back: it may have been stolen. End every session of this person.
-          await db.refreshToken.updateMany({
-            where: { collegeId, userId: row.userId, revokedAt: null },
-            data: { revokedAt: now },
-          });
+          // An old token came back: it may have been stolen. End every session of this person. Deleted, not
+          // marked revoked, so the reuse grace below cannot bring any of them back (QA 2026-11-23).
+          await db.refreshToken.deleteMany({ where: { collegeId, userId: row.userId } });
           return null;
         }
       } else {
@@ -225,7 +224,8 @@ export class AuthService {
     return apiError(
       423,
       'account_locked',
-      `Too many wrong passwords. Try again in ${this.config.loginLockMinutes} minutes, or sign in with a mobile code.`,
+      // Mobile codes are offered only where the server can send them.
+      `Too many wrong passwords. Try again in ${this.config.loginLockMinutes} minutes${this.otpSender.available ? ', or sign in with a mobile code' : ', or reset your password'}.`,
     );
   }
 

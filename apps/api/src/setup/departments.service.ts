@@ -22,6 +22,12 @@ const toProgramView = ({ frameworks, ...program }: Prisma.ProgramGetPayload<{ se
 
 const codeTaken = (code: string) => apiError(409, 'department_code_taken', `Another department already uses the code ${code}.`);
 
+/** Two departments of a college cannot share a name (decided 2026-11-23), whatever the capitals. */
+async function nameFree(db: TenantClient, collegeId: string, name: string, exceptId: string | null) {
+  const clash = await db.department.findFirst({ where: { collegeId, name: { equals: name.trim(), mode: 'insensitive' }, ...(exceptId ? { id: { not: exceptId } } : {}) } });
+  if (clash) throw apiError(409, 'name_taken', `Another department is already called ${clash.name}.`);
+}
+
 @Injectable()
 export class DepartmentsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -33,6 +39,7 @@ export class DepartmentsService {
   async create(actor: AuthUser, input: CreateDepartmentInput & { code: string }): Promise<DepartmentView> {
     try {
       const id = await this.prisma.forTenant(actor.collegeId, async (db) => {
+        await nameFree(db, actor.collegeId, input.name, null);
         const department = await db.department.create({
           data: {
             collegeId: actor.collegeId,
@@ -61,6 +68,7 @@ export class DepartmentsService {
       await this.prisma.forTenant(actor.collegeId, async (db) => {
         const before = await db.department.findFirst({ where: { id, collegeId: actor.collegeId } });
         if (!before) throw notFound('department');
+        await nameFree(db, actor.collegeId, input.name, id);
         const previousHod = await db.userRole.findFirst({ where: { collegeId: actor.collegeId, role: 'hod', departmentId: id } });
 
         if (input.hodUserId !== (previousHod?.userId ?? null)) {

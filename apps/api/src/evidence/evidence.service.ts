@@ -455,7 +455,7 @@ export class EvidenceService {
       userIds: reviewers.filter((userId) => userId !== row.uploadedById),
       kind: 'review_waiting',
       text: `Waiting for your ${waitingFor === 'department' ? 'department' : 'final'} approval: “${row.title}”`,
-      link: '/review',
+      link: `/review?item=${row.id}`,
       dedupeKey: `review:${row.id}:${waitingFor}:v${row.version}`,
     });
   }
@@ -584,6 +584,14 @@ export class EvidenceService {
     if (claims.cid !== actor.collegeId || !claims.key.startsWith(`colleges/${actor.collegeId}/`)) {
       throw apiError(400, 'upload_expired', 'This upload has expired. Please choose the file again.');
     }
+
+    // One upload, one evidence item: a repeated save (double click, Back button) must not create a second item
+    // sharing the same stored file (QA 2026-11-23).
+    const used = await this.prisma.forTenant(actor.collegeId, async (db) =>
+      (await db.evidence.count({ where: { collegeId: actor.collegeId, fileKey: claims.key } })) +
+      (await db.evidenceVersion.count({ where: { collegeId: actor.collegeId, fileKey: claims.key } })),
+    );
+    if (used > 0) throw apiError(409, 'upload_used', 'This file was already saved. Choose the file again to upload another copy.');
 
     const stored = await this.storage.inspect(claims.key);
     if (!stored) throw apiError(409, 'upload_missing', 'The file did not finish uploading. Please try again.');

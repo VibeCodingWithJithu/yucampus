@@ -12,6 +12,8 @@ export interface RegisterFieldView {
   min?: number;
   max?: number;
   integer: boolean;
+  /** Dates not after today; years not after this year. */
+  notFuture: boolean;
   unit?: string;
   help?: string;
   column: boolean;

@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AuditEntryView, AuditPage } from '@yucampus/types';
 import { Button, Card, Field, Notice, SelectField, Table, Td, Th } from '@yucampus/ui';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { api, apiDownload, errorMessage } from '@/lib/api';
 import { plural } from '@/lib/format';
@@ -23,6 +23,7 @@ export function AuditScreen() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [pageNumber, setPageNumber] = useState(1);
+  const [until, setUntil] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
@@ -33,6 +34,8 @@ export function AuditScreen() {
   if (to) filters.set('to', to);
   const query = new URLSearchParams(filters);
   query.set('page', String(pageNumber));
+  // Pages after the first count up to when page 1 was read, so new entries do not push rows onto the next page.
+  if (pageNumber > 1 && until) query.set('until', until);
   query.set('pageSize', String(PAGE_SIZE));
   const log = useQuery({
     queryKey: ['audit', query.toString()],
@@ -40,6 +43,9 @@ export function AuditScreen() {
     placeholderData: keepPreviousData,
   });
   const data = log.data;
+  useEffect(() => {
+    if (pageNumber === 1 && data?.asOf) setUntil(data.asOf);
+  }, [pageNumber, data?.asOf]);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const filtered = filters.size > 0;
   const change = (set: (value: string) => void) => (e: { target: { value: string } }) => {

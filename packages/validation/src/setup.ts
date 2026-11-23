@@ -24,12 +24,16 @@ export const institutionProfileSchema = z.object({
   city: optionalText(80),
   aisheCode: optionalText(20),
   affiliatingUniversity: optionalText(),
-  establishedYear: z.coerce
-    .number()
-    .int()
-    .min(1800, 'Enter a year after 1800')
-    .max(new Date().getFullYear(), 'The year cannot be in the future')
-    .nullish(),
+  // An empty box means "not given", not 0 (QA 2026-11-23).
+  establishedYear: z.preprocess(
+    (value) => (value === '' ? null : value),
+    z.coerce
+      .number()
+      .int()
+      .min(1800, 'Enter a year after 1800')
+      .max(new Date().getFullYear(), 'The year cannot be in the future')
+      .nullish(),
+  ),
   /** 2: HOD approves for the department, then IQAC gives final approval. 1: IQAC approves directly. */
   approvalLevels: z.coerce.number().int().min(1).max(2).default(2),
 });

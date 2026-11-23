@@ -71,11 +71,12 @@ export class AuditLogService {
     const at: Prisma.DateTimeFilter = {};
     if (query.from) at.gte = new Date(new Date(`${query.from}T00:00:00Z`).getTime() - IST);
     if (query.to) at.lt = new Date(new Date(`${query.to}T00:00:00Z`).getTime() - IST + DAY);
+    if (query.until) at.lte = new Date(query.until);
     return {
       collegeId,
       ...(query.userId ? { userId: query.userId } : {}),
       ...(query.entity ? { entity: query.entity } : {}),
-      ...(query.from || query.to ? { at } : {}),
+      ...(query.from || query.to || query.until ? { at } : {}),
     };
   }
 
@@ -105,7 +106,8 @@ export class AuditLogService {
     return this.prisma.forTenant(actor.collegeId, async (db) => {
       const where = this.where(actor.collegeId, query);
       const total = await db.auditLog.count({ where });
-      const rows = await db.auditLog.findMany({ where, orderBy: { at: 'desc' }, skip: (query.page - 1) * query.pageSize, take: query.pageSize });
+      const asOf = query.until ?? new Date().toISOString();
+      const rows = await db.auditLog.findMany({ where, orderBy: [{ at: 'desc' }, { id: 'desc' }], skip: (query.page - 1) * query.pageSize, take: query.pageSize });
       const users = await db.auditLog.findMany({ where: { collegeId: actor.collegeId, userId: { not: null } }, distinct: ['userId'], select: { userId: true } });
       const entities = await db.auditLog.findMany({ where: { collegeId: actor.collegeId }, distinct: ['entity'], select: { entity: true } });
       const people = await db.user.findMany({
@@ -118,6 +120,7 @@ export class AuditLogService {
         page: query.page,
         pageSize: query.pageSize,
         total,
+        asOf,
         people,
         entities: entities.map(({ entity }) => ({ key: entity, label: AUDIT_ENTITY_LABELS[entity] ?? entity })).sort((a, b) => a.label.localeCompare(b.label)),
       };

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+// First: sets plain-language default messages before any schema is used.
+import './messages.js';
 
 export * from './auth.js';
 export * from './evidence.js';

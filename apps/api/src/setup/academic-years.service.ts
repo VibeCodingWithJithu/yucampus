@@ -7,6 +7,7 @@ import { audit } from '../common/audit.js';
 import { fromIsoDate, notFound, toIsoDate } from '../common/params.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService, type TenantClient } from '../prisma/prisma.service.js';
+import { defaultYears } from './default-years.js';
 
 const locked = () => apiError(409, 'year_locked', 'This academic year is locked. Its dates can no longer change.');
 
@@ -23,6 +24,13 @@ const toKeyDate = (row: KeyDateRow): KeyDateView => ({
   date: toIsoDate(row.date),
   remindDaysBefore: remindDays(row.reminderRule),
 });
+
+/** A key date must fall inside its academic year (decided 2026-11-23). */
+function insideYear(date: string, year: { label: string; startDate: Date; endDate: Date }) {
+  if (date < toIsoDate(year.startDate) || date > toIsoDate(year.endDate)) {
+    throw apiError(400, 'date_outside_year', `Choose a date inside ${year.label.replace('-', '–')} (${toIsoDate(year.startDate)} to ${toIsoDate(year.endDate)}).`);
+  }
+}
 
 /** Moves a YYYY-MM-DD date on by whole years (29 Feb becomes 28 Feb). */
 function addYears(date: string, years: number): string {
@@ -62,7 +70,8 @@ export class AcademicYearsService {
 
   async addKeyDate(actor: AuthUser, academicYearId: string, input: KeyDateInput & { remindDaysBefore: number }): Promise<KeyDateView> {
     return this.prisma.forTenant(actor.collegeId, async (db) => {
-      await this.editable(db, actor, academicYearId);
+      const year = await this.editable(db, actor, academicYearId);
+      insideYear(input.date, year);
       const row = await db.keyDate.create({
         data: {
           collegeId: actor.collegeId,
@@ -81,7 +90,7 @@ export class AcademicYearsService {
     return this.prisma.forTenant(actor.collegeId, async (db) => {
       const before = await db.keyDate.findFirst({ where: { id, collegeId: actor.collegeId } });
       if (!before) throw notFound('date');
-      await this.editable(db, actor, before.academicYearId);
+      insideYear(input.date, await this.editable(db, actor, before.academicYearId));
       const row = await db.keyDate.update({
         where: { id },
         data: {
@@ -116,6 +125,14 @@ export class AcademicYearsService {
         db.academicYear.findFirst({ where: { collegeId, status: 'current' } }),
         db.academicYear.findFirst({ where: { collegeId, status: 'next' } }),
       ]);
+      if (!current && !next && !(await db.academicYear.count({ where: { collegeId } }))) {
+        // A college without any year yet (made before 2026-11-23): give it the default current and next year.
+        for (const year of defaultYears()) {
+          await db.academicYear.create({ data: { collegeId, label: year.label, startDate: year.startDate, endDate: year.endDate, status: year.status, terms: year.terms as unknown as Prisma.InputJsonValue } });
+        }
+        await audit(db, actor, 'academic_year', collegeId, 'start_first_years', { after: { years: defaultYears().map((y) => y.label) } });
+        return this.load(db, collegeId);
+      }
       if (!current || !next) {
         throw apiError(409, 'no_next_year', 'There is no next academic year to start. Contact YuCampus support.');
       }

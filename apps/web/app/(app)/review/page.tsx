@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EvidenceDetail, ReviewQueue } from '@yucampus/types';
 import { Button, Card, Notice, cn } from '@yucampus/ui';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { EvidenceStatus } from '@/components/evidence-status';
 import { EvidencePreview } from '@/components/evidence-preview';
@@ -15,7 +16,8 @@ import { formatDateTime } from '@/lib/format';
 export default function ReviewPage() {
   const queryClient = useQueryClient();
   const queue = useQuery({ queryKey: ['review', 'queue'], queryFn: () => api<ReviewQueue>('/review/queue') });
-  const [currentId, setCurrentId] = useState<string | null>(null);
+  // A notification links to /review?item=<id>: open that item first.
+  const [currentId, setCurrentId] = useState<string | null>(useSearchParams().get('item'));
   const [message, setMessage] = useState<string | null>(null);
 
   const items = queue.data?.items ?? [];
@@ -25,8 +27,10 @@ export default function ReviewPage() {
   );
   const current = items[index];
   useEffect(() => {
-    if (!currentId && items[0]) setCurrentId(items[0].id);
+    if (items[0] && (!currentId || !items.some((item) => item.id === currentId))) setCurrentId(items[0].id);
   }, [currentId, items]);
+  // The queue shows the oldest 50; say so when more are waiting (QA 2026-11-23).
+  const more = queue.data ? queue.data.total - items.length : 0;
 
   const detail = useQuery({
     queryKey: ['evidence', current?.id, 'detail'],
@@ -50,7 +54,7 @@ export default function ReviewPage() {
         description={
           queue.data
             ? queue.data.total
-              ? `Item ${index + 1} of ${queue.data.total} · check the details before approving`
+              ? `Item ${index + 1} of ${items.length}${more > 0 ? ` (oldest first; ${queue.data.total} waiting in all)` : ''} · check the details before approving`
               : 'Nothing is waiting for you.'
             : undefined
         }
@@ -78,6 +82,11 @@ export default function ReviewPage() {
         }
       />
       {message ? <Notice tone="success">{message}</Notice> : null}
+      {more > 0 ? (
+        <Notice tone="info">
+          {`Showing the oldest ${items.length} of ${queue.data?.total} waiting items. The other ${more} appear here as these are decided.`}
+        </Notice>
+      ) : null}
       {queue.isError ? <Notice tone="error">{errorMessage(queue.error)}</Notice> : null}
       {queue.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
 
@@ -91,7 +100,7 @@ export default function ReviewPage() {
       {current ? (
         <div className="grid items-start gap-6 xl:grid-cols-[260px_minmax(0,1fr)_minmax(0,420px)]">
           <Card className="hidden flex-col gap-1 p-3 sm:p-3 xl:flex">
-            <h2 className="px-2 py-1 text-sm font-bold">Waiting ({queue.data?.total})</h2>
+            <h2 className="px-2 py-1 text-[17px] font-bold">Waiting ({queue.data?.total})</h2>
             <ul className="flex flex-col">
               {items.map((item) => (
                 <li key={item.id}>

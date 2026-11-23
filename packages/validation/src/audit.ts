@@ -10,6 +10,8 @@ export const auditQuerySchema = z
     entity: z.string().regex(/^[a-z_]{2,40}$/).optional(),
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
+    /** Later pages count up to the moment page 1 was read, so entries arriving meanwhile do not shift them. */
+    until: z.iso.datetime().optional(),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, { message: 'The start date must be on or before the end date', path: ['to'] });
 export type AuditQuery = z.infer<typeof auditQuerySchema>;

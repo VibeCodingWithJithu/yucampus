@@ -61,6 +61,9 @@ export type NotificationPreferencesInput = z.infer<typeof notificationPreference
 export const notificationsQuerySchema = z.object({
   filter: z.enum(['all', 'unread', 'deadlines', 'tasks']).default('all'),
   page: z.coerce.number().int().min(1).default(1),
+  /** "Show older": items older than the last one shown (its time and id), so new arrivals never repeat or skip one. */
+  before: z.iso.datetime().optional(),
+  beforeId: z.uuid().optional(),
 });
 export type NotificationsQuery = z.infer<typeof notificationsQuerySchema>;
 

@@ -22,6 +22,11 @@ import { fromIsoDate, notFound, toIsoDate } from '../common/params.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { Jobs } from '../jobs/jobs.js';
 import { NotificationsService, indiaNow } from '../notifications/notifications.service.js';
+
+/** Dates people set for the future (due dates) cannot be in the past (decided 2026-11-23). */
+function notInPast(date: string, what: string) {
+  if (date < indiaNow().date) throw apiError(400, 'date_in_past', `Choose a ${what} from today on.`);
+}
 import { PermissionsService } from '../permissions/permissions.service.js';
 import { PrismaService, type TenantClient } from '../prisma/prisma.service.js';
 
@@ -140,6 +145,7 @@ export class TasksService implements OnModuleInit {
   async create(actor: AuthUser, input: TaskValues): Promise<TaskView> {
     const grants = await this.permissions.grantsFor(actor.collegeId, actor.roles);
     const scope = this.assignScope(grants);
+    notInPast(input.dueDate, 'due date');
     const id = await this.prisma.forTenant(actor.collegeId, async (db) => {
       await this.checkAssignee(db, actor.collegeId, scope, input.assignee);
       await this.checkMetric(db, actor.collegeId, input.metricId ?? null, input.documentKey ?? null);
@@ -180,6 +186,7 @@ export class TasksService implements OnModuleInit {
     const scope = this.assignScope(grants);
     await this.prisma.forTenant(actor.collegeId, async (db) => {
       const before = await this.editable(db, actor, grants, id);
+      if ((before.dueDate ? toIsoDate(before.dueDate) : null) !== input.dueDate) notInPast(input.dueDate, 'due date');
       await this.checkAssignee(db, actor.collegeId, scope, input.assignee);
       await this.checkMetric(db, actor.collegeId, input.metricId ?? null, input.documentKey ?? null);
       await db.task.update({
@@ -248,6 +255,7 @@ export class TasksService implements OnModuleInit {
   /** One task per required document still missing (finally approved evidence counts as done). */
   async fromGaps(actor: AuthUser, raw: GapTasksInput): Promise<GapTasksResult> {
     const input = gapTasksSchema.parse(raw);
+    notInPast(input.dueDate, 'due date');
     const grants = await this.permissions.grantsFor(actor.collegeId, actor.roles);
     const scope = this.assignScope(grants);
     const overview = await this.accreditation.overview(actor, 'NAAC', input.frameworkId);

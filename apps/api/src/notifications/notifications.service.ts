@@ -102,9 +102,14 @@ export class NotificationsService implements OnModuleInit {
       ...(query.filter === 'unread' ? { readAt: null } : {}),
       ...(kinds[query.filter] ? { kind: { in: kinds[query.filter]! } } : {}),
     };
+    // Older than the last item shown (QA 2026-11-23): counting by position repeated an item when a new one arrived.
+    const before = query.before ? new Date(query.before) : null;
+    const page = before
+      ? { ...where, OR: [{ createdAt: { lt: before } }, ...(query.beforeId ? [{ createdAt: before, id: { lt: query.beforeId } }] : [])] }
+      : where;
     return this.prisma.forTenant(actor.collegeId, async (db) => {
       const [rows, total, unread] = await Promise.all([
-        db.notification.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (query.page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+        db.notification.findMany({ where: page, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: before ? 0 : (query.page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
         db.notification.count({ where }),
         db.notification.count({ where: { collegeId: actor.collegeId, userId: actor.id, readAt: null } }),
       ]);
