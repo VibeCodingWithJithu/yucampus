@@ -164,7 +164,7 @@ function Summary({ course }: { course: CourseView }) {
           })}
         </ul>
         <details>
-          <summary className="cursor-pointer text-sm font-semibold">How this is worked out</summary>
+          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold hover:text-primary">How this is worked out</summary>
           <div className="mt-2">
             <RulesSummary rules={course.rules} />
           </div>

@@ -120,7 +120,7 @@ export function SurveyResults({ survey }: { survey: SurveyView }) {
         </h2>
         <span className="flex flex-wrap gap-1.5">
           {survey.feeds.map((f) => (
-            <span key={f} className="rounded-md bg-primary-soft px-2 py-1 text-[11px] font-bold text-primary">
+            <span key={f} className="rounded-md bg-primary-soft px-2 py-1 text-xs font-bold text-primary">
               {f}
             </span>
           ))}

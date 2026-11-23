@@ -16,7 +16,7 @@ import {
 } from '@yucampus/validation';
 import ExcelJS from 'exceljs';
 import type { AuthUser } from '../auth/tokens.service.js';
-import { apiError } from '../common/api-error.js';
+import { apiError, yearsInText } from '../common/api-error.js';
 import { audit } from '../common/audit.js';
 import { PermissionsService } from '../permissions/permissions.service.js';
 import { PrismaService, type TenantClient } from '../prisma/prisma.service.js';
@@ -246,7 +246,7 @@ export class AisheService {
               code: check.code,
               level: check.level,
               title: check.title,
-              detail: `${check.measure.label}: ${withUnit(before, check.measure.unit)} in ${previous.label}, ${withUnit(now, check.measure.unit)} in ${year.label} (${change > 0 ? 'up' : 'down'} ${Math.abs(change)}%). Confirm it is right.`,
+              detail: yearsInText(`${check.measure.label}: ${withUnit(before, check.measure.unit)} in ${previous.label}, ${withUnit(now, check.measure.unit)} in ${year.label} (${change > 0 ? 'up' : 'down'} ${Math.abs(change)}%). Confirm it is right.`),
               fix: fixIn(check.measure.register),
             });
           }
@@ -273,7 +273,7 @@ export class AisheService {
             code: `SF-${figure.key}`,
             level: 'check',
             title: `${figure.label}: submitted to ${s.portal} differs from the registers`,
-            detail: `Submitted to ${s.portal}: ${amount(s.value)}. Registers for ${year.label}: ${amount(figure.registers)}.`,
+            detail: yearsInText(`Submitted to ${s.portal}: ${amount(s.value)}. Registers for ${year.label}: ${amount(figure.registers)}.`),
             fix: { label: 'Submitted figures', href: '#submitted' },
           });
         }

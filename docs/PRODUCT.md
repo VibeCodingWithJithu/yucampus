@@ -245,8 +245,8 @@ interactive) led to these decisions:
 - New colleges: creating a college from the team panel also creates its current and next academic year
   (1 July – 30 June, odd and even semester), so the college can be used at once; the admin can change the dates in
   Institution setup. A college that has no years yet gets them from "Start next year".
-- Sign-in protection: at most 20 sign-in, mobile-code and password-reset requests a minute from one network address
-  (team sign-in: 10), on top of the lock after 5 wrong passwords. Sessions ended because an old sign-in link came back
+- Sign-in protection: at most 20 failed sign-in, mobile-code and password-reset requests a minute from one network
+  address (team sign-in: 10). Successful ones do not count, since a whole campus often shares one address. On top of the lock after 5 wrong passwords. Sessions ended because an old sign-in link came back
   (possible theft) end at once, without the 20-second grace meant for two tabs. Setting a password from an email
   link lifts a wrong-password lock.
 - An upload link can create one evidence item only (no two items share a stored file).

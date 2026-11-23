@@ -3,3 +3,11 @@
 
 /* Tailwind must also scan the shared components for class names. */
 @source '../../../packages/ui/src';
+
+/* Plain links inside sentences show a change on hover, like the buttons do (QA 2026-11-23). */
+@layer base {
+  a:not([class]):hover {
+    text-decoration-thickness: 2px;
+    color: var(--color-primary);
+  }
+}

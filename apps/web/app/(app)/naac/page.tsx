@@ -77,7 +77,7 @@ export default function NaacPage() {
           <Card className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
               <span className="text-[13px] text-muted">Framework for this college</span>
-              <span className="text-[17px] font-bold">{data.framework.name}</span>
+              <h2 className="text-[17px] font-bold">{data.framework.name}</h2>
               {data.others.length ? (
                 <div
                   className="mt-2 flex flex-wrap gap-2"

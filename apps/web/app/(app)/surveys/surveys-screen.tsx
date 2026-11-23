@@ -6,7 +6,7 @@ import { Button, Dialog, Field, Notice, SelectField, cn } from '@yucampus/ui';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { SurveyResults, SurveyShare, SurveyStatusPill } from '@/components/survey-panels';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, fieldError } from '@/lib/api';
 import { formatYearLabel } from '@/lib/format';
 
 export function SurveysScreen() {
@@ -46,7 +46,7 @@ export function SurveysScreen() {
                 )}
               >
                 <span className="flex w-full items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold tracking-[0.04em] text-primary uppercase">{s.course ? s.course.code : s.audience}</span>
+                  <span className="text-xs font-bold tracking-[0.04em] text-primary uppercase">{s.course ? s.course.code : s.audience}</span>
                   <SurveyStatusPill status={s.status} />
                 </span>
                 <span className="text-[15px] font-bold">{s.title}</span>
@@ -103,6 +103,12 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: (createdId
   const [courseId, setCourseId] = useState('');
   const [expected, setExpected] = useState('');
   const [closesOn, setClosesOn] = useState('');
+  // Shown under the field it is about (QA 2026-11-23).
+  const expectedError =
+    expected && !(Number.isInteger(Number(expected)) && Number(expected) >= 1 && Number(expected) <= 100000)
+      ? 'Enter a whole number from 1 to 100000, or leave it empty.'
+      : undefined;
+  const [checked, setChecked] = useState(false);
   useEffect(() => {
     if (!yearId && years.data) setYearId(years.data.find((y) => y.status === 'current')?.id ?? '');
   }, [yearId, years.data]);
@@ -139,6 +145,8 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: (createdId
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
+          setChecked(true);
+          if (expectedError) return;
           create.mutate();
         }}
       >
@@ -183,10 +191,16 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: (createdId
               </SelectField>
             </>
           ) : null}
-          <Field label="People expected to answer (optional)" type="number" inputMode="numeric" hint="For the response rate, e.g. the class strength." value={expected} onChange={(e) => setExpected(e.target.value)} />
-          <Field label="Closes on (optional)" type="date" value={closesOn} onChange={(e) => setClosesOn(e.target.value)} />
+          <Field label="People expected to answer (optional)" type="number" inputMode="numeric" hint="For the response rate, e.g. the class strength." value={expected} error={checked ? expectedError : undefined} onChange={(e) => setExpected(e.target.value)} />
+          <Field
+            label="Closes on (optional)"
+            type="date"
+            value={closesOn}
+            error={fieldError(create.error, { date_in_past: 'closesOn' })?.message}
+            onChange={(e) => setClosesOn(e.target.value)}
+          />
         </div>
-        {create.isError ? <Notice tone="error">{errorMessage(create.error)}</Notice> : null}
+        {create.isError && !fieldError(create.error, { date_in_past: 'closesOn' }) ? <Notice tone="error">{errorMessage(create.error)}</Notice> : null}
         <div className="flex gap-3">
           <Button type="submit" disabled={create.isPending || (Boolean(template?.perCourse) && !courseId)}>
             {create.isPending ? 'Creating…' : 'Create survey'}

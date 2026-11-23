@@ -177,7 +177,7 @@ export function UsersScreen() {
                       <Td className="text-secondary">
                         {[...new Set(user.roles.map((assignment) => assignment.departmentCode).filter(Boolean))].join(
                           ', ',
-                        ) || 'College-wide'}
+                        ) || <span className="whitespace-nowrap">College-wide</span>}
                       </Td>
                       <Td>
                         <StatusPill tone={STATUS[user.status].tone}>{STATUS[user.status].label}</StatusPill>

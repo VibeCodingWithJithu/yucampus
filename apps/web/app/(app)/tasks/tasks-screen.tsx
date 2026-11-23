@@ -143,7 +143,7 @@ export function TasksScreen() {
                           onClick={() => open(task.id)}
                           className="flex w-full cursor-pointer flex-col gap-1.5 rounded-[10px] border border-border bg-surface p-3 text-left hover:border-primary"
                         >
-                          <span className="text-[11px] font-bold tracking-[0.03em] text-primary">{tagOf(task)}</span>
+                          <span className="text-xs font-bold tracking-[0.03em] text-primary">{tagOf(task)}</span>
                           <span className="text-sm leading-snug font-semibold">{task.title}</span>
                           <span className="flex items-center justify-between gap-2">
                             <span className="text-xs text-muted">{task.assignee.name}</span>

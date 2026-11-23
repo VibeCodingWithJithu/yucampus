@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { DocumentTitle } from './document-title';
 
 export interface Crumb {
   label: string;
@@ -22,6 +23,7 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
+      <DocumentTitle title={title} />
       <div className="min-w-0">
         {breadcrumb ? (
           <nav aria-label="Breadcrumb" className="text-[13px] text-muted">

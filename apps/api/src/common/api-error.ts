@@ -2,6 +2,14 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger 
 import type { ApiErrorBody } from '@yucampus/types';
 import type { Response } from 'express';
 
+/**
+ * Academic years are stored as "2025-26" but written "2025–26" (en dash) everywhere people read them (QA 2026-11-23).
+ * Full dates such as 2026-08-20 are left alone.
+ */
+export function yearsInText(text: string): string {
+  return text.replace(/((?:19|20)d{2})-(d{2})(?![-d])/g, '$1–$2');
+}
+
 /** An error with a stable `code` for clients to branch on and a plain-English `message` to show. */
 export function apiError(statusCode: number, code: string, message: string): HttpException {
   return new HttpException({ statusCode, code, message } satisfies ApiErrorBody, statusCode);
@@ -26,7 +34,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const statusCode = exception.getStatus();
     const body = exception.getResponse();
     if (typeof body === 'object' && body !== null && 'code' in body && 'message' in body) {
-      return { statusCode, code: String(body.code), message: String(body.message) };
+      return { statusCode, code: String(body.code), message: yearsInText(String(body.message)) };
     }
     const message = typeof body === 'string' ? body : exception.message;
     return { statusCode, code: statusCode === 404 ? 'not_found' : 'request_failed', message };

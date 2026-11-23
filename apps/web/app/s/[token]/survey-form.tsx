@@ -103,7 +103,7 @@ export function SurveyForm() {
                         >
                           <input type="radio" name={q.id} value={value} checked={chosen} onChange={() => setRatings({ ...ratings, [q.id]: value })} className="sr-only" />
                           <span className="text-base font-bold">{value}</span>
-                          <span className={cn('text-[11px] leading-tight', chosen ? 'text-white' : 'text-muted')}>{label}</span>
+                          <span className={cn('text-xs leading-tight', chosen ? 'text-white' : 'text-muted')}>{label}</span>
                         </label>
                       );
                     })}

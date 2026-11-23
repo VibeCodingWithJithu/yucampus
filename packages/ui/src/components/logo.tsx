@@ -46,7 +46,7 @@ export function Logo({ onDark = false, size = 'md' }: { onDark?: boolean; size?:
         >
           <span className={onDark ? 'text-teal-light' : 'text-teal'}>Yu</span>Campus
         </span>
-        <span className={cn(large ? 'text-[13px]' : 'text-[11px]', onDark ? 'text-on-primary-muted' : 'text-muted')}>
+        <span className={cn(large ? 'text-[13px]' : 'text-xs', onDark ? 'text-on-primary-muted' : 'text-muted')}>
           by Yubhian Technologies
         </span>
       </div>

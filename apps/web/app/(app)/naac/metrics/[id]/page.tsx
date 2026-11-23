@@ -66,7 +66,7 @@ export default function MetricPage() {
                 </div>
                 <ReadinessBar percent={data.percent} status={data.status} label={`${data.code} readiness`} />
                 <div>
-                  <h2 className="text-[15px] font-bold">What this metric needs</h2>
+                  <h2 className="text-[17px] font-bold">What this metric needs</h2>
                   <p className="mt-1 text-[15px] text-secondary">{data.plainLanguage}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">

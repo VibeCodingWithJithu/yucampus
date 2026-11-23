@@ -75,7 +75,7 @@ export function AuditScreen() {
       />
       {downloadError ? <Notice tone="error">{downloadError}</Notice> : null}
 
-      <Card aria-label="Filters" className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-2 sm:py-4 lg:grid-cols-[1fr_1fr_auto_auto_auto] lg:items-end">
+      <Card aria-label="Filters" className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-2 sm:items-end sm:py-4 xl:grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_auto_auto_auto]">
         <SelectField label="Person" value={person} onChange={change(setPerson)}>
           <option value="">Everyone</option>
           {data?.people.map((p) => (

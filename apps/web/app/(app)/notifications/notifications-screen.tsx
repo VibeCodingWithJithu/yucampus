@@ -158,7 +158,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationView; onOpen: () 
         </span>
       </div>
       {item.link ? (
-        <Link href={item.link} onClick={onOpen} className="flex min-h-11 flex-none items-center text-[13px] font-semibold no-underline">
+        <Link href={item.link} onClick={onOpen} className="flex min-h-11 flex-none items-center text-[13px] font-semibold no-underline hover:underline">
           {kind.action}
         </Link>
       ) : !item.read ? (

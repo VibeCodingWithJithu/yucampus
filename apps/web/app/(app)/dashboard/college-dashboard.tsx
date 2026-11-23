@@ -4,7 +4,7 @@ import type { DashboardActivityKind, DashboardView, ReadinessStatus } from '@yuc
 import { Card, StatusPill, Table, Td, Th, cn } from '@yucampus/ui';
 import Link from 'next/link';
 import { ReadinessBar, ReadinessPill } from '@/components/readiness';
-import { formatDateTime, formatYearLabel, plural } from '@/lib/format';
+import { formatDate, formatDateTime, formatYearLabel, plural } from '@/lib/format';
 
 const RING: Record<ReadinessStatus, string> = {
   on_track: 'stroke-teal',
@@ -135,7 +135,7 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
               NAAC criteria progress
             </h2>
             {naac ? (
-              <Link href="/naac" className="text-sm font-semibold no-underline">
+              <Link href="/naac" className="inline-flex min-h-11 items-center text-sm font-semibold no-underline hover:underline">
                 View all criteria
               </Link>
             ) : null}
@@ -151,7 +151,10 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
                   <li key={c.number} className="flex flex-col gap-2">
                     <div className="flex items-center gap-3">
                       <span className="rounded-md bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary">C{c.number}</span>
-                      <Link href={`/naac/criteria/${c.number}`} className="min-w-0 flex-1 text-sm text-ink no-underline hover:underline">
+                      <Link
+                        href={`/naac/criteria/${c.number}?framework=${naac.frameworkId}`}
+                        className="flex min-h-11 min-w-0 flex-1 items-center text-sm text-ink no-underline hover:underline"
+                      >
                         {c.name}
                       </Link>
                       <span className="text-sm font-bold tabular-nums">{c.pending ? '–' : `${c.percent}%`}</span>
@@ -193,12 +196,12 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
                         )}
                       >
                         <span className="text-[17px] font-bold">{date.getUTCDate()}</span>
-                        <span className="text-[11px] font-semibold uppercase">{MONTH.format(date)}</span>
+                        <span className="text-xs font-semibold uppercase">{MONTH.format(date)}</span>
                       </span>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-sm font-semibold">{d.title}</span>
                         <span className="text-xs text-muted">
-                          <span className="sr-only">{date.toISOString().slice(0, 10)}, </span>
+                          <span className="sr-only">{formatDate(date.toISOString().slice(0, 10))}, </span>
                           {d.daysLeft === 0 ? 'Today' : `${plural(d.daysLeft, 'day')} left`}
                         </span>
                       </span>
@@ -230,7 +233,9 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
                 ))}
               </ul>
             )}
-            <p className="text-xs text-muted">NBA progress (CO–PO, SAR) comes in a later release. Formats are set in Institution setup.</p>
+            <p className="text-xs text-muted">
+              CO–PO attainment is on the <Link href="/nba">NBA page</Link>. Formats are set in Institution setup.
+            </p>
           </Card>
         </div>
       </div>
@@ -297,7 +302,7 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
               Recent activity
             </h2>
             {canReview ? (
-              <Link href="/review" className="text-sm font-semibold no-underline">
+              <Link href="/review" className="inline-flex min-h-11 items-center text-sm font-semibold no-underline hover:underline">
                 Review queue
               </Link>
             ) : null}

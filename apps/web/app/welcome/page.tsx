@@ -226,7 +226,7 @@ export default function WelcomePage() {
           <div className="mx-auto grid max-w-[1160px] items-center gap-10 px-4 py-14 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <div className="flex flex-col gap-6">
               <h1 className="text-[36px] leading-[1.08] font-extrabold tracking-[-0.02em] sm:text-[54px] lg:text-[46px] xl:text-[52px]">
-                Your campus, always accreditation&#8209;ready.
+                Your campus, always accreditation-ready.
               </h1>
               <p className="max-w-[560px] text-[17px] leading-[1.55] text-on-primary-muted sm:text-[19px]">
                 One platform for NAAC, NBA, NIRF and AISHE. Collect evidence all year, reuse data everywhere, and export
@@ -336,10 +336,10 @@ export default function WelcomePage() {
                     <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-control bg-primary text-[16px] font-bold text-white">
                       {index + 1}
                     </span>
-                    <span>
-                      <span className="block text-[18px] font-bold">{title}</span>
-                      <span className="mt-1 block text-[15px] leading-[1.55] text-secondary">{text}</span>
-                    </span>
+                    <div>
+                      <h3 className="text-[18px] font-bold">{title}</h3>
+                      <p className="mt-1 text-[15px] leading-[1.55] text-secondary">{text}</p>
+                    </div>
                   </li>
                 ))}
               </ol>
@@ -355,7 +355,7 @@ export default function WelcomePage() {
         <section id="screens" aria-labelledby="screens-title" className="scroll-mt-20 bg-[#0F173C] text-white">
           <div className="mx-auto max-w-[1160px] px-4 py-16 sm:px-8">
             <div className="flex max-w-[720px] flex-col gap-2">
-              <p className="text-[13px] font-bold tracking-[0.08em] text-amber uppercase">See it in action</p>
+              <p className="text-[13px] font-bold tracking-[0.08em] text-teal-light uppercase">See it in action</p>
               <h2 id="screens-title" className="text-[28px] leading-[1.15] font-extrabold sm:text-[38px]">
                 Real screens, designed for busy colleges
               </h2>
@@ -404,17 +404,17 @@ export default function WelcomePage() {
             </div>
             <div className="self-center rounded-card border border-border bg-surface p-6 sm:p-8">
               <h3 className="text-[22px] font-extrabold">Enter once, used everywhere</h3>
-              <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                <ul className="flex flex-col gap-3">
+              <div className="mt-6 grid grid-cols-1 items-center justify-items-center gap-3 min-[375px]:grid-cols-[1fr_auto_1fr] min-[375px]:justify-items-stretch">
+                <ul className="flex w-full flex-col gap-3">
                   {['NAAC SSR and AQAR', 'NBA SAR'].map((o) => (
                     <li key={o} className="rounded-control border border-border bg-bg px-2 py-3 text-center text-sm font-bold">{o}</li>
                   ))}
                 </ul>
                 <div className="flex h-32 w-32 flex-col items-center justify-center rounded-full bg-primary px-3 text-center text-white ring-8 ring-primary-soft sm:h-40 sm:w-40">
                   <span className="text-[15px] leading-tight font-extrabold sm:text-[18px]">Your data registers</span>
-                  <span className="mt-1 text-[11px] leading-snug text-on-primary-muted">faculty · students · research · activities · finance</span>
+                  <span className="mt-1 text-xs leading-snug text-on-primary-muted">faculty · students · research · activities · finance</span>
                 </div>
-                <ul className="flex flex-col gap-3">
+                <ul className="flex w-full flex-col gap-3">
                   {['NIRF data sheets', 'AISHE survey'].map((o) => (
                     <li key={o} className="rounded-control border border-border bg-bg px-2 py-3 text-center text-sm font-bold">{o}</li>
                   ))}
@@ -468,7 +468,7 @@ export default function WelcomePage() {
                   {i + 1}
                 </span>
                 <span className="mt-3 text-sm font-bold text-amber-strong">{s.when}</span>
-                <span className="text-[18px] font-bold">{s.title}</span>
+                <h3 className="text-[18px] font-bold">{s.title}</h3>
                 <span className="text-sm leading-[1.55] text-secondary">{s.text}</span>
               </li>
             ))}
@@ -499,7 +499,7 @@ export default function WelcomePage() {
             <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {SUPPORT.map((s) => (
                 <li key={s.title} className="rounded-control bg-surface p-4">
-                  <span className="block font-bold">{s.title}</span>
+                  <h4 className="block font-bold">{s.title}</h4>
                   <span className="block text-sm text-secondary">{s.text}</span>
                 </li>
               ))}
@@ -528,7 +528,7 @@ export default function WelcomePage() {
         {/* Demo */}
         <section aria-labelledby="cta" className="mx-auto max-w-[1160px] px-4 py-16 sm:px-8">
           <div className="flex flex-col gap-6 rounded-card bg-primary p-6 text-white sm:p-10">
-            <p className="text-[13px] font-bold tracking-[0.08em] text-amber uppercase">Next step</p>
+            <p className="text-[13px] font-bold tracking-[0.08em] text-teal-light uppercase">Next step</p>
             <h2 id="cta" className="text-[26px] font-extrabold sm:text-[34px]">
               See YuCampus in a short online demo
             </h2>
@@ -539,7 +539,7 @@ export default function WelcomePage() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {['Online demo', 'Meeting with your team', 'Access to the app and guides'].map((s, i) => (
                 <li key={s} className="rounded-control bg-white/10 px-4 py-3">
-                  <span className="block text-xs font-bold text-amber">Step {i + 1}</span>
+                  <span className="block text-xs font-bold text-teal-light">Step {i + 1}</span>
                   <span className="block font-bold">{s}</span>
                 </li>
               ))}

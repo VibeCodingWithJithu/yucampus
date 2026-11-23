@@ -31,7 +31,7 @@ export function SetupSteps() {
 
   return (
     <Card className="flex flex-col gap-2 p-4 sm:p-4 xl:sticky xl:top-8">
-      <h2 className="px-2 pb-1 text-[15px] font-bold">Setup progress</h2>
+      <h2 className="px-2 pb-1 text-[17px] font-bold">Setup progress</h2>
       {isPending ? <p className="px-2 text-sm text-muted">Loading…</p> : null}
       {isError ? <p className="px-2 text-sm text-red">Could not load progress.</p> : null}
       <ol className="flex flex-col gap-1">

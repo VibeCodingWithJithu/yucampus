@@ -34,8 +34,8 @@ const SHORT_ROLE: Record<CollegeRole, string> = {
   principal: 'Principal',
   iqac: 'IQAC',
   hod: 'HOD',
-  nba_coord: 'NBA coord.',
-  nirf_coord: 'NIRF coord.',
+  nba_coord: 'NBA coordinator',
+  nirf_coord: 'NIRF coordinator',
   faculty: 'Faculty',
   office: 'Office',
 };
@@ -117,7 +117,7 @@ export function PermissionsTable() {
                           onChange={(event) => toggle(role, permission, event.target.checked)}
                           aria-label={`${ROLE_LABELS[role]}: ${PERMISSION_LABELS[permission]}${note ? ` (${note})` : ''}`}
                         />
-                        <span className="text-[11px] leading-none text-muted">
+                        <span className="text-xs leading-none text-muted">
                           {cell.allowed ? (note ?? 'Yes') : 'No'}
                           {cell.adjusted ? ' · changed' : ''}
                           {cell.locked ? ' · fixed' : ''}

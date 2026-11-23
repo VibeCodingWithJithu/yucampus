@@ -8,7 +8,9 @@ import { PROGRAM_LEVELS, type ProgramInput, createDepartmentSchema, programSchem
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, fieldError } from '@/lib/api';
+
+const DEPARTMENT_FIELDS = { department_code_taken: 'code', name_taken: 'name' } as const;
 import { plural } from '@/lib/format';
 import { FRAMEWORKS_KEY } from './frameworks-section';
 import { SETUP_PROGRESS_KEY } from './setup-steps';
@@ -92,7 +94,7 @@ const addFormSchema = z.object({
 
 function AddDepartmentForm() {
   const queryClient = useQueryClient();
-  const { register, handleSubmit, formState, reset } = useForm({ resolver: zodResolver(addFormSchema) });
+  const { register, handleSubmit, formState, reset, setError } = useForm({ resolver: zodResolver(addFormSchema) });
   const add = useMutation({
     mutationFn: (values: z.output<typeof addFormSchema>) =>
       api<DepartmentView>('/departments', {
@@ -111,6 +113,10 @@ function AddDepartmentForm() {
       reset({ name: '', code: '', programs: '' });
       void queryClient.invalidateQueries({ queryKey: DEPARTMENTS_KEY });
       void queryClient.invalidateQueries({ queryKey: SETUP_PROGRESS_KEY });
+    },
+    onError: (error) => {
+      const at = fieldError(error, DEPARTMENT_FIELDS);
+      if (at) setError(at.field, { message: at.message }, { shouldFocus: true });
     },
   });
 
@@ -140,7 +146,7 @@ function AddDepartmentForm() {
           {...register('programs')}
         />
       </div>
-      {add.isError ? <Notice tone="error">{errorMessage(add.error)}</Notice> : null}
+      {add.isError && !fieldError(add.error, DEPARTMENT_FIELDS) ? <Notice tone="error">{errorMessage(add.error)}</Notice> : null}
       {add.isSuccess ? <Notice tone="success">Department added.</Notice> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={add.isPending}>
@@ -177,7 +183,7 @@ function EditDepartmentForm({ department, onDone }: { department: DepartmentView
     queryKey: ['users', { departmentId: department.id }],
     queryFn: () => api<Page<UserView>>(`/users?pageSize=50&departmentId=${department.id}`),
   });
-  const { register, handleSubmit, formState } = useForm({
+  const { register, handleSubmit, formState, setError } = useForm({
     resolver: zodResolver(editFormSchema),
     defaultValues: { name: department.name, code: department.code, hodUserId: department.hod?.id ?? '' },
   });
@@ -189,12 +195,20 @@ function EditDepartmentForm({ department, onDone }: { department: DepartmentView
       refresh();
       onDone();
     },
+    onError: (error) => {
+      const at = fieldError(error, DEPARTMENT_FIELDS);
+      if (at) setError(at.field, { message: at.message }, { shouldFocus: true });
+    },
   });
   const remove = useMutation({
     mutationFn: () => api(`/departments/${department.id}`, { method: 'DELETE' }),
     onSuccess: () => {
       refresh();
       onDone();
+    },
+    onError: (error) => {
+      const at = fieldError(error, DEPARTMENT_FIELDS);
+      if (at) setError(at.field, { message: at.message }, { shouldFocus: true });
     },
   });
 
@@ -221,7 +235,7 @@ function EditDepartmentForm({ department, onDone }: { department: DepartmentView
             </option>
           ))}
         </SelectField>
-        {save.isError ? <Notice tone="error">{errorMessage(save.error)}</Notice> : null}
+        {save.isError && !fieldError(save.error, DEPARTMENT_FIELDS) ? <Notice tone="error">{errorMessage(save.error)}</Notice> : null}
         <div>
           <Button type="submit" disabled={save.isPending}>
             {save.isPending ? 'Saving…' : 'Save department'}

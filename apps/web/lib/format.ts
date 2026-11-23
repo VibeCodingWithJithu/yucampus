@@ -29,5 +29,6 @@ const DATE_TIME = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'sho
 
 /** "2026-10-15T09:40:00Z" -> "15 Oct, 3:10 pm" in the viewer's time zone. */
 export function formatDateTime(iso: string): string {
-  return DATE_TIME.format(new Date(iso));
+  // Some browsers write "PM"; the design uses "pm" (QA 2026-11-23).
+  return DATE_TIME.format(new Date(iso)).replace(/([AP])M/g, (_, letter: string) => `${letter.toLowerCase()}m`);
 }

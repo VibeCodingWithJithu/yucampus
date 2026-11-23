@@ -124,7 +124,7 @@ export default function ReviewPage() {
             </ul>
           </Card>
 
-          <Card aria-label="Document preview">
+          <Card aria-label="Document preview" className="min-w-0">
             <EvidencePreview item={current} />
           </Card>
 
@@ -150,7 +150,7 @@ export default function ReviewPage() {
                   <Notice tone="info">This is no longer waiting for you.</Notice>
                 )}
                 <details>
-                  <summary className="cursor-pointer text-sm font-semibold">History</summary>
+                  <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold hover:text-primary">History</summary>
                   <div className="mt-3">
                     <EvidenceHistory item={detail.data} />
                   </div>

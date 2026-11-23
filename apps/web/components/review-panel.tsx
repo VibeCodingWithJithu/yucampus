@@ -68,7 +68,7 @@ export function EvidenceHistory({ item }: { item: EvidenceDetail }) {
           <span>
             <span className="font-semibold">{entry.by}</span> {ACTION_TEXT[entry.action]}
             {entry.level === 'department' ? ' (department level)' : entry.level === 'final' ? ' (final)' : ''}
-            <span className="text-muted"> · {formatDateTime(entry.at)}</span>
+            <span className="whitespace-nowrap text-muted"> · {formatDateTime(entry.at)}</span>
           </span>
           {entry.comment ? (
             <span className="mt-0.5 rounded-control bg-bg px-3 py-2 text-secondary">“{entry.comment}”</span>
@@ -112,7 +112,7 @@ export function ReviewActions({ item, onDone }: { item: EvidenceDetail; onDone: 
     decide.mutate(decision);
   }
 
-  const level = item.can.review === 'department' ? 'for your department' : 'as final approval';
+  const level = item.can.review === 'department' ? 'You are approving for your department.' : 'Your approval is the final one.';
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -173,7 +173,7 @@ export function ReviewActions({ item, onDone }: { item: EvidenceDetail; onDone: 
           </Button>
         ) : null}
       </div>
-      <p className="text-[13px] text-muted">You are approving {level}.</p>
+      <p className="text-[13px] text-muted">{level}</p>
     </div>
   );
 }

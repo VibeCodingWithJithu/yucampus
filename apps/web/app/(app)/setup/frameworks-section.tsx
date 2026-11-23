@@ -59,7 +59,8 @@ function BodyHeading({ body }: { body: AccreditationBody }) {
 
 function NotLoaded({ option }: { option: FrameworkOption }) {
   if (option.criteriaCount > 0) return null;
-  return <span className="block text-[13px] text-amber">Criteria not loaded into YuCampus yet; you can still choose it.</span>;
+  // Short, because it repeats under each option; darker amber passes contrast on the tinted row (QA 2026-11-23).
+  return <span className="block text-[13px] text-amber-strong">Criteria not loaded yet. You can still choose it.</span>;
 }
 
 /** NAAC, NIRF, AISHE: chosen for the whole college; NAAC per assessment cycle. */

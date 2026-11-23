@@ -36,7 +36,7 @@ export default function EvidencePage() {
       {detail.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
       {item ? (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-          <Card>
+          <Card className="min-w-0">
             <EvidencePreview item={item} />
           </Card>
           <div className="flex flex-col gap-6">

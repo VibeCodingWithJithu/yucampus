@@ -9,7 +9,7 @@ import { Suspense } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { ReadinessBar, ReadinessPill, UnverifiedNotice } from '@/components/readiness';
 import { NotFoundCard } from '@/components/not-found-card';
-import { ApiError, api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isNotFound } from '@/lib/api';
 
 export default function CriterionPage() {
   return (
@@ -28,7 +28,7 @@ function Criterion() {
     enabled: Boolean(frameworkId),
   });
   const data = view.data;
-  const missing = view.error instanceof ApiError && view.error.status === 404;
+  const missing = isNotFound(view.error);
 
   return (
     <>

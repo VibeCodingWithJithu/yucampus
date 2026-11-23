@@ -1,10 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
 
 /**
- * Limits sign-in style requests per network address (decided 2026-11-23): 20 a minute for college sign-in, mobile
- * codes and password links, 10 for the team panel. Works on top of the lock after 5 wrong passwords, which
- * protects one account; this stops one address trying many accounts. Kept in memory: one API process serves
- * the pilot, and a restart simply starts the count again.
+ * Limits failed sign-in style requests per network address (decided 2026-11-23): 20 a minute for college sign-in,
+ * mobile codes and password links, 10 for the team panel. Only refused attempts count: a whole campus often shares
+ * one address, and its successful sign-ins at 9 am must not lock everyone out. Works on top of the lock after 5
+ * wrong passwords, which protects one account; this stops one address trying many accounts. Kept in memory: one
+ * API process serves the pilot, and a restart simply starts the count again.
  */
 const LIMITS: { pattern: RegExp; max: number }[] = [
   { pattern: /^\/api\/v1\/platform\/auth\/(login|mfa|password\/set)$/, max: 10 },
@@ -34,8 +35,13 @@ export function signInRateLimit(req: Request, res: Response, next: NextFunction)
     res.status(429).json({ statusCode: 429, code: 'too_many_attempts', message: 'Too many attempts from your network. Wait a minute and try again.' });
     return;
   }
-  recent.push(now);
   hits.set(key, recent);
+  res.on('finish', () => {
+    if (res.statusCode < 400 || res.statusCode === 429) return;
+    const list = hits.get(key) ?? [];
+    list.push(Date.now());
+    hits.set(key, list);
+  });
   // Keep the map small: drop addresses with no recent requests now and then.
   if (hits.size > 10_000) for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k);
   next();

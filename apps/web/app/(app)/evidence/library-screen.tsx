@@ -190,9 +190,15 @@ export function LibraryScreen() {
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[260px_minmax(0,1fr)]">
         <Card className="p-4 sm:p-5">
-          <details open={filtersOpen} onToggle={(event) => setFiltersOpen(event.currentTarget.open)}>
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-[15px] font-bold">
-              Filters
+          <details className="group" open={filtersOpen} onToggle={(event) => setFiltersOpen(event.currentTarget.open)}>
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-control text-[15px] font-bold hover:text-primary">
+              <span className="flex items-center gap-2">
+                {/* The flex summary hides the browser's own arrow, so draw one (QA 2026-11-23). */}
+                <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 transition-transform group-open:rotate-90">
+                  <path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Filters
+              </span>
               {filtersOn ? (
                 <span className="text-[13px] font-semibold text-primary">
                   <button
@@ -345,7 +351,7 @@ export function LibraryScreen() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={cn('rounded-md px-2 py-1 text-[11px] font-bold', badge.className)}>
+                      <span className={cn('rounded-md px-2 py-1 text-xs font-bold', badge.className)}>
                         {badge.text}
                       </span>
                       <label className="flex size-11 cursor-pointer items-center justify-center">
@@ -360,7 +366,7 @@ export function LibraryScreen() {
                     </div>
                     <Link
                       href={`/evidence/${item.id}`}
-                      className="text-[15px] font-bold text-ink no-underline hover:underline"
+                      className="inline-flex min-h-11 items-center text-[15px] font-bold text-ink no-underline hover:underline"
                     >
                       {item.title}
                     </Link>
@@ -387,7 +393,7 @@ export function LibraryScreen() {
                     </div>
                     <Link
                       href={`/evidence/${item.id}#versions`}
-                      className="text-xs font-semibold text-primary no-underline hover:underline"
+                      className="inline-flex min-h-11 items-center self-start text-xs font-semibold text-primary no-underline hover:underline"
                     >
                       Version {item.version} · see history
                     </Link>

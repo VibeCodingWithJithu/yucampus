@@ -27,7 +27,7 @@ import type {
 import { SignJWT, jwtVerify } from 'jose';
 import { AccreditationService } from '../accreditation/accreditation.service.js';
 import type { AuthUser } from '../auth/tokens.service.js';
-import { apiError } from '../common/api-error.js';
+import { apiError, yearsInText } from '../common/api-error.js';
 import { audit } from '../common/audit.js';
 import { fromIsoDate, notFound, toIsoDate } from '../common/params.js';
 import { AppConfig } from '../config.js';
@@ -767,9 +767,9 @@ export class EvidenceService {
     if (!row.documentDate) {
       checks.push({ key: 'date', ok: false, text: 'No document date given; check the date on the document' });
     } else if (year && (row.documentDate < year.startDate || row.documentDate > year.endDate)) {
-      checks.push({ key: 'date', ok: false, text: `The document date ${toIsoDate(row.documentDate)} is outside academic year ${year.label}` });
+      checks.push({ key: 'date', ok: false, text: `The document date ${toIsoDate(row.documentDate)} is outside academic year ${yearsInText(year.label)}` });
     } else if (year) {
-      checks.push({ key: 'date', ok: true, text: `Date falls within academic year ${year.label}` });
+      checks.push({ key: 'date', ok: true, text: `Date falls within academic year ${yearsInText(year.label)}` });
     }
     return checks;
   }

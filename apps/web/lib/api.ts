@@ -16,12 +16,21 @@ export class ApiError extends Error {
   }
 }
 
-/** The message to show for anything thrown by `api()`. */
 /** A detail address that names nothing: unknown (404) or not even a valid id (400). */
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 404 || error.status === 400);
 }
 
+/**
+ * The form field a server refusal is about (e.g. an email already in use), so the form can show it under that
+ * field instead of in a general box (QA 2026-11-23). `fields` maps error codes to field names.
+ */
+export function fieldError<F extends string>(error: unknown, fields: Partial<Record<string, F>>): { field: F; message: string } | null {
+  const field = error instanceof ApiError ? fields[error.code] : undefined;
+  return field ? { field, message: (error as ApiError).message } : null;
+}
+
+/** The message to show for anything thrown by `api()`. */
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
 }

@@ -144,7 +144,7 @@ export function NirfScreen() {
                 <thead>
                   <tr>
                     <Th>Code</Th>
-                    <Th>Sub-parameter</Th>
+                    <Th className="whitespace-nowrap">Sub-parameter</Th>
                     <Th>Data entered</Th>
                     <Th>Usually held by</Th>
                     <Th>

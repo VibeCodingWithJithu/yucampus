@@ -33,6 +33,9 @@ export function UploadScreen() {
     documentKey: params.get('document') || null,
   });
   const [error, setError] = useState<string | null>(null);
+  // Problems with one field show under that field (QA 2026-11-23); `error` is for everything else.
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [titleError, setTitleError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: 'form' });
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -66,6 +69,7 @@ export function UploadScreen() {
 
   function choose(chosen: File | undefined) {
     setError(null);
+    setFileError(null);
     if (!chosen) return;
     setFile(chosen);
     if (!titleTyped)
@@ -79,8 +83,9 @@ export function UploadScreen() {
 
   async function send() {
     setError(null);
-    if (!file) return setError('Choose a file or take a photo first.');
-    if (title.trim().length < 3) return setError('Give the evidence a short title.');
+    setFileError(file ? null : 'Choose a file or take a photo first.');
+    setTitleError(title.trim().length < 3 ? 'Give the evidence a title of at least 3 characters.' : null);
+    if (!file || title.trim().length < 3) return;
     try {
       setPhase({ name: 'sending', progress: 0 });
       const prepared = await prepareFile(file);
@@ -116,6 +121,8 @@ export function UploadScreen() {
     setDocumentDate('');
     setDescription('');
     setError(null);
+    setFileError(null);
+    setTitleError(null);
     setPhase({ name: 'form' });
   }
 
@@ -201,6 +208,11 @@ export function UploadScreen() {
             tabIndex={-1}
             onChange={(event) => choose(event.target.files?.[0])}
           />
+          {fileError ? (
+            <p role="alert" className="text-[13px] font-semibold text-red">
+              {fileError}
+            </p>
+          ) : null}
           <p className="text-[13px] text-muted">
             {EVIDENCE_FILE_TYPE_NAMES}, up to {MAX_EVIDENCE_BYTES / 1024 / 1024} MB. Large photos are made smaller
             before sending.
@@ -211,9 +223,11 @@ export function UploadScreen() {
           label="Title"
           placeholder="e.g. FDP certificate · Machine Learning"
           value={title}
+          error={titleError ?? undefined}
           onChange={(e) => {
             setTitle(e.target.value);
             setTitleTyped(true);
+            setTitleError(null);
           }}
         />
         <div className="grid gap-4 sm:grid-cols-2">

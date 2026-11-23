@@ -158,7 +158,7 @@ function KeyDates({ year }: { year: AcademicYearView }) {
           {year.keyDates.map((keyDate) => (
             <li key={keyDate.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-row py-3 last:border-b-0">
               <span className="w-28 flex-none text-sm font-bold">{formatDate(keyDate.date)}</span>
-              <span className="min-w-0 flex-1 text-sm">{keyDate.title}</span>
+              <span className="min-w-48 flex-1 text-sm">{keyDate.title}</span>
               <span className="text-[13px] text-muted">Reminder {keyDate.remindDaysBefore} days before</span>
               {!locked ? (
                 <Button

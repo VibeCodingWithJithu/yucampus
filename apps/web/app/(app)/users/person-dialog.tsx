@@ -15,7 +15,9 @@ import { Button, Dialog, Field, Notice, SelectField } from '@yucampus/ui';
 import { ASSIGNABLE_ROLES, DEPARTMENT_ROLES, type UserInput, userInputSchema } from '@yucampus/validation';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { useAuth } from '@/components/auth-provider';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, fieldError } from '@/lib/api';
+
+const PERSON_FIELDS = { contact_taken: 'email' } as const;
 
 const ROLE_OPTIONS = ROLE_DISPLAY_ORDER.filter((role): role is (typeof ASSIGNABLE_ROLES)[number] =>
   (ASSIGNABLE_ROLES as readonly string[]).includes(role),
@@ -49,7 +51,7 @@ function PersonForm({ person, onDone }: { person: UserView | null; onDone: () =>
   const readOnly = targetIsAdmin && !canGrantAdmin;
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: () => api<DepartmentView[]>('/departments') });
-  const { register, control, handleSubmit, watch, formState } = useForm<UserInput>({
+  const { register, control, handleSubmit, watch, formState, setError } = useForm<UserInput>({
     resolver: zodResolver(userInputSchema),
     defaultValues: {
       name: person?.name ?? '',
@@ -71,6 +73,10 @@ function PersonForm({ person, onDone }: { person: UserView | null; onDone: () =>
       void queryClient.invalidateQueries({ queryKey: ['departments'] });
       void queryClient.invalidateQueries({ queryKey: ['institution', 'setup-progress'] });
       onDone();
+    },
+    onError: (error) => {
+      const at = fieldError(error, PERSON_FIELDS);
+      if (at) setError(at.field, { message: at.message }, { shouldFocus: true });
     },
   });
 
@@ -165,7 +171,7 @@ function PersonForm({ person, onDone }: { person: UserView | null; onDone: () =>
         </fieldset>
       </fieldset>
 
-      {save.isError ? <Notice tone="error">{errorMessage(save.error)}</Notice> : null}
+      {save.isError && !fieldError(save.error, PERSON_FIELDS) ? <Notice tone="error">{errorMessage(save.error)}</Notice> : null}
       {!readOnly ? (
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={save.isPending}>

@@ -33,7 +33,7 @@ export function EvidencePreview({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 text-[13px] text-muted">
+        <span className="min-w-0 text-[13px] text-muted [overflow-wrap:anywhere]">
           <span className="font-semibold text-ink">{item.fileName}</span> · {formatBytes(item.fileSize)}
           {item.version > 1 ? ` · version ${item.version}` : ''}
         </span>
@@ -55,7 +55,7 @@ export function EvidencePreview({
         <iframe
           title={`Preview of ${item.fileName}`}
           src={link.data.url}
-          className="h-[70vh] min-h-96 w-full rounded-card border border-border bg-bg"
+          className="h-[70vh] min-h-[min(24rem,70vh)] w-full max-w-full rounded-card border border-border bg-bg"
         />
       ) : (
         <img

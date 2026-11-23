@@ -148,7 +148,7 @@ export function ReportsScreen() {
                   chosen ? 'border-2 border-primary shadow-[0_0_0_3px_var(--color-primary-soft)]' : 'border border-border hover:border-primary',
                 )}
               >
-                <span className="text-[11px] font-bold tracking-[0.04em] text-primary">{t.program ? 'NBA' : 'NAAC'}</span>
+                <span className="text-xs font-bold tracking-[0.04em] text-primary">{t.program ? 'NBA' : 'NAAC'}</span>
                 <span className="text-[15px] font-bold">{t.program ? `SAR · ${t.program.name}` : t.name}</span>
                 <span className="text-xs text-muted">{t.program ? `${t.framework.name.replace(/^NBA · /, '')}. ${t.description}` : t.description}</span>
               </button>
@@ -156,7 +156,7 @@ export function ReportsScreen() {
           })}
           {LATER.map((later) => (
             <div key={later.body} className="flex flex-col gap-1.5 rounded-card border border-dashed border-border bg-bg p-4" aria-disabled="true">
-              <span className="text-[11px] font-bold tracking-[0.04em] text-muted">{later.body}</span>
+              <span className="text-xs font-bold tracking-[0.04em] text-muted">{later.body}</span>
               <span className="text-[15px] font-bold text-secondary">{later.name}</span>
               <span className="text-xs text-muted">{later.info}</span>
             </div>
@@ -202,12 +202,12 @@ export function ReportsScreen() {
                       key={issue.text}
                       className={cn('flex items-center gap-3 rounded-[10px] px-3.5 py-3', issue.level === 'must' ? 'bg-red-soft' : 'bg-amber-soft')}
                     >
-                      <span className={cn('w-16 flex-none text-[11px] font-extrabold', issue.level === 'must' ? 'text-red-strong' : 'text-amber-strong')}>
+                      <span className={cn('w-16 flex-none text-xs font-extrabold', issue.level === 'must' ? 'text-red-strong' : 'text-amber-strong')}>
                         {issue.level === 'must' ? 'MUST FIX' : 'CHECK'}
                       </span>
                       <span className="min-w-0 flex-1 text-sm leading-snug">{issue.text}</span>
                       {issue.link ? (
-                        <Link href={issue.link} className="flex min-h-11 flex-none items-center text-[13px] font-semibold no-underline">
+                        <Link href={issue.link} className="flex min-h-11 flex-none items-center text-[13px] font-semibold no-underline hover:underline">
                           Fix<span className="sr-only">: {issue.text}</span>
                         </Link>
                       ) : null}
@@ -221,7 +221,7 @@ export function ReportsScreen() {
             ) : null}
           </Card>
 
-          <Card aria-labelledby="out-h" className="flex min-w-0 flex-col gap-3">
+          <Card aria-labelledby="out-h" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6">
             <h2 id="out-h" className="text-[17px] font-bold">
               What to create
             </h2>

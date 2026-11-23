@@ -66,7 +66,7 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={pathname === item.href ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold no-underline',
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold no-underline',
                   pathname === item.href ? 'text-primary' : 'text-muted',
                 )}
               >
