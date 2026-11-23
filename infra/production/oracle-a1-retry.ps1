@@ -34,9 +34,10 @@ function Write-Log([string]$text) {
 
 # Runs the CLI and returns its JSON answer as an object (stops the script on an error).
 function Invoke-Oci([string[]]$arguments) {
-  $out = & $oci @arguments
-  if ($LASTEXITCODE -ne 0) { throw "oci $($arguments[0..2] -join ' ') failed (see the message above)." }
-  if ($out) { return ($out -join "`n") | ConvertFrom-Json }
+  $out = & $oci @arguments 2>&1 | ForEach-Object { "$_" }
+  if ($LASTEXITCODE -ne 0) { throw "oci $($arguments[0..2] -join ' ') failed: $(($out -join ' ') -replace '\s+', ' ')" }
+  $start = [array]::FindIndex([string[]]$out, [Predicate[string]] { param($line) $line -match '^\s*[\{\[]' })
+  if ($start -ge 0) { return ($out[$start..($out.Count - 1)] -join "`n") | ConvertFrom-Json }
 }
 
 # The root compartment is the tenancy itself.
@@ -64,10 +65,17 @@ $try = 0
 while ($true) {
   $try++
 
-  # A try whose answer got lost may still have made the server: never make a second one.
-  $existing = (Invoke-Oci @('compute', 'instance', 'list', '--compartment-id', $tenancy, '--all')).data |
-    Where-Object { $_.shape -eq $Shape -and $_.'lifecycle-state' -notin @('TERMINATED', 'TERMINATING') } |
-    Select-Object -First 1
+  # A try whose answer got lost may still have made the server: never make a second one. If Oracle or the
+  # internet is briefly unreachable (e.g. the PC just woke up), log it and try again instead of stopping.
+  try {
+    $existing = (Invoke-Oci @('compute', 'instance', 'list', '--compartment-id', $tenancy, '--all')).data |
+      Where-Object { $_.shape -eq $Shape -and $_.'lifecycle-state' -notin @('TERMINATED', 'TERMINATING') } |
+      Select-Object -First 1
+  } catch {
+    Write-Log "Try $try`: could not reach Oracle ($($_.Exception.Message.Substring(0, [Math]::Min(200, $_.Exception.Message.Length)))). Next try in $WaitSeconds s."
+    Start-Sleep -Seconds ($WaitSeconds + (Get-Random -Maximum 30))
+    continue
+  }
   if ($existing) { $id = $existing.id; break }
 
   $out = & $oci compute instance launch --compartment-id $tenancy --availability-domain $ad --shape $Shape `
