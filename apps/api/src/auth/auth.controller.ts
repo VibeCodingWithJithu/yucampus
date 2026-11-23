@@ -159,6 +159,14 @@ export class AuthController {
   }
 
   @Public()
+  @Get('college')
+  @CollegeHeader()
+  @ApiOperation({ summary: 'Whether the web address belongs to a college (open, suspended or unknown), for the sign-in page' })
+  college(@Headers('x-college') college: string | undefined) {
+    return this.sso.collegeStatus(college ?? this.config.defaultCollegeSubdomain ?? '');
+  }
+
+  @Public()
   @Get('sso/options')
   @CollegeHeader()
   @ApiOperation({ summary: 'Google / Microsoft sign-in buttons to show: turned on by the college and set up on this server' })

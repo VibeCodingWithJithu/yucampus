@@ -11,7 +11,8 @@ import { EvidenceVersions } from '@/components/evidence-versions';
 import { MetricLinks } from '@/components/metric-links';
 import { PageHeader } from '@/components/page-header';
 import { EvidenceChecks, EvidenceFacts, EvidenceHistory, ReviewActions } from '@/components/review-panel';
-import { api, errorMessage } from '@/lib/api';
+import { NotFoundCard } from '@/components/not-found-card';
+import { api, errorMessage, isNotFound } from '@/lib/api';
 import { EVIDENCE_ACCEPT, prepareFile, uploadFile } from '@/lib/upload';
 
 export default function EvidencePage() {
@@ -30,7 +31,8 @@ export default function EvidencePage() {
         breadcrumb={[{ label: 'My uploads', href: '/evidence/mine' }, { label: 'Evidence' }]}
         title={item?.title ?? 'Evidence'}
       />
-      {detail.isError ? <Notice tone="error">{errorMessage(detail.error)}</Notice> : null}
+      {isNotFound(detail.error) ? <NotFoundCard what="evidence item" backHref="/evidence/mine" backLabel="Back to My uploads" /> : null}
+      {detail.isError && !isNotFound(detail.error) ? <Notice tone="error">{errorMessage(detail.error)}</Notice> : null}
       {detail.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
       {item ? (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">

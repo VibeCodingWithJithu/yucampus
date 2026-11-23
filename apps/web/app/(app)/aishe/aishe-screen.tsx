@@ -1,4 +1,5 @@
 'use client';
+import { onTabListKeyDown } from '@/lib/tabs';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AisheBlockView, AisheFigureView, AisheView } from '@yucampus/types';
@@ -129,7 +130,7 @@ export function AisheScreen() {
             </Card>
           </section>
 
-          <div role="tablist" aria-label="AISHE" className="flex flex-wrap gap-2 border-b border-border pb-3">
+          <div role="tablist" aria-label="AISHE" className="flex flex-wrap gap-2 border-b border-border pb-3" onKeyDown={onTabListKeyDown}>
             {(
               [
                 ['forms', 'Data forms'],
@@ -141,6 +142,7 @@ export function AisheScreen() {
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
+                tabIndex={tab === key ? 0 : -1}
                 onClick={() => setTab(key)}
                 className={cn(
                   'h-11 cursor-pointer rounded-control border px-4 text-sm',

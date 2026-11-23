@@ -569,14 +569,69 @@ export class RegistersService {
     const definition = await this.prisma.forTenant(actor.collegeId, (db) => this.definition(db, code));
     if (!this.canImport(access)) throw apiError(403, 'forbidden', 'Importing is for IQAC, office staff and heads of department.');
     const workbook = new ExcelJS.Workbook();
+    this.addRecordSheet(workbook, definition);
+    this.addChoicesSheet(workbook, definition);
+    return { name: `${definition.name} - import sheet.xlsx`, body: Buffer.from(await workbook.xlsx.writeBuffer()) };
+  }
+
+  /**
+   * The year's records as an Excel sheet (decided 2026-11-23), in the same columns as the import sheet, so a
+   * download can be corrected and imported again. Shows only the records this person may read.
+   */
+  async download(actor: AuthUser, code: string, yearId?: string): Promise<{ name: string; body: Buffer }> {
+    const access = await this.access(actor);
+    return this.prisma.forTenant(actor.collegeId, async (db) => {
+      const collegeId = actor.collegeId;
+      const definition = await this.definition(db, code);
+      if (!this.visibleTo(access, definition)) throw notFound('register');
+      const year = await this.year(db, collegeId, yearId);
+      const rows = await this.rows(db, collegeId, definition, year.id, this.readWhere(access, actor));
+      const [users, departments, programs] = await Promise.all([
+        db.user.findMany({ where: { collegeId, id: { in: rows.map((r) => r.userId).filter((id): id is string => Boolean(id)) } }, select: { id: true, email: true } }),
+        db.department.findMany({ where: { collegeId }, select: { id: true, code: true } }),
+        db.program.findMany({ where: { collegeId }, select: { id: true, name: true } }),
+      ]);
+      const emails = new Map(users.map((u) => [u.id, u.email]));
+      const codes = new Map(departments.map((d) => [d.id, d.code]));
+      const programNames = new Map(programs.map((p) => [p.id, p.name]));
+      const workbook = new ExcelJS.Workbook();
+      const sheet = this.addRecordSheet(workbook, definition);
+      for (const row of rows) {
+        const data = row.data as Record<string, unknown>;
+        sheet.addRow([
+          ...(this.hasDepartmentColumn(definition) ? [row.departmentId ? (codes.get(row.departmentId) ?? '') : ''] : []),
+          ...(definition.person ? [row.userId ? (emails.get(row.userId) ?? '') : ''] : []),
+          ...definition.fields.map((f) => {
+            const value = data[f.key];
+            if (value === undefined || value === null) return null;
+            if (f.type === 'boolean') return value ? 'Yes' : 'No';
+            if (f.type === 'program') return programNames.get(String(value)) ?? '';
+            return value as string | number;
+          }),
+        ]);
+      }
+      this.addChoicesSheet(workbook, definition);
+      return { name: `${definition.name} - ${year.label}.xlsx`, body: Buffer.from(await workbook.xlsx.writeBuffer()) };
+    });
+  }
+
+  private hasDepartmentColumn(definition: RegisterDefinitionInput) {
+    return definition.department !== 'none' && !definition.fields.some((f) => f.type === 'program');
+  }
+
+  private addRecordSheet(workbook: ExcelJS.Workbook, definition: RegisterDefinitionInput) {
     const sheet = workbook.addWorksheet(definition.name.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] });
     const columns = [
-      ...(definition.department !== 'none' && !definition.fields.some((f) => f.type === 'program') ? [{ header: 'Department code', width: 16 }] : []),
+      ...(this.hasDepartmentColumn(definition) ? [{ header: 'Department code', width: 16 }] : []),
       ...(definition.person ? [{ header: `${definition.person.label} (email)`, width: 30 }] : []),
       ...definition.fields.map((f) => ({ header: f.unit ? `${f.label} (${f.unit})` : f.label, width: Math.min(40, Math.max(14, f.label.length + 4)) })),
     ];
     sheet.columns = columns;
     sheet.getRow(1).font = { bold: true };
+    return sheet;
+  }
+
+  private addChoicesSheet(workbook: ExcelJS.Workbook, definition: RegisterDefinitionInput) {
     const choices = workbook.addWorksheet('Choices');
     choices.addRow(['Column', 'Allowed values']).font = { bold: true };
     for (const field of definition.fields) {
@@ -587,6 +642,5 @@ export class RegistersService {
     }
     choices.getColumn(1).width = 36;
     choices.getColumn(2).width = 90;
-    return { name: `${definition.name} - import sheet.xlsx`, body: Buffer.from(await workbook.xlsx.writeBuffer()) };
   }
 }

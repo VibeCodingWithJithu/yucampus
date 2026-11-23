@@ -7,6 +7,22 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   // @yucampus/ui ships TypeScript source; Next compiles it with the app.
   transpilePackages: ['@yucampus/ui'],
+  poweredByHeader: false,
+
+  // Basic browser protections on every page (QA 2026-11-23): no framing by other sites, no type guessing.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+        ],
+      },
+    ];
+  },
 
   // admin.<domain> is the team panel: its bare address opens the panel.
   async redirects() {

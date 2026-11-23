@@ -64,6 +64,11 @@ export default function MyUploadsPage() {
             </li>
           ))}
         </ul>
+        {mine.data && (counts?.uploaded ?? 0) > mine.data.items.length ? (
+          <Link href="/evidence?mine=true" className="inline-flex min-h-11 items-center self-start text-sm font-semibold">
+            See all {counts?.uploaded} uploads
+          </Link>
+        ) : null}
       </Card>
     </>
   );

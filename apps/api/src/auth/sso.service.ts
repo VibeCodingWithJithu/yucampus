@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
-import { SSO_PROVIDERS, type SsoOptions, type SsoProvider } from '@yucampus/types';
+import { SSO_PROVIDERS, type CollegeAddressStatus, type SsoOptions, type SsoProvider } from '@yucampus/types';
 import { type JWTPayload, type JWTVerifyGetKey, SignJWT, createRemoteJWKSet, jwtVerify } from 'jose';
 import { AppConfig, type SsoProviderConfig } from '../config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -81,6 +81,12 @@ export class SsoService {
     if (!collegeId) return null;
     const college = await this.prisma.forTenant(collegeId, (db) => db.college.findUnique({ where: { id: collegeId }, select: { status: true, settings: true, subdomain: true } }));
     return college ? { id: collegeId, subdomain: college.subdomain, suspended: college.status === 'suspended', sso: ssoSettingsOf(college.settings) } : null;
+  }
+
+  /** Whether this address belongs to a college, so the sign-in page can say so when it does not. */
+  async collegeStatus(subdomain: string): Promise<CollegeAddressStatus> {
+    const college = await this.college(subdomain);
+    return { status: !college ? 'unknown' : college.suspended ? 'suspended' : 'open' };
   }
 
   /** The buttons the sign-in page shows: turned on by the college and set up on this server. */

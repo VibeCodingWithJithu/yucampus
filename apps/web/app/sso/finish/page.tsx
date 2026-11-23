@@ -22,6 +22,10 @@ export default function SsoFinishPage() {
     const code = new URLSearchParams(window.location.search).get('code') ?? '';
     // The code should not stay in the address bar or the history.
     window.history.replaceState(null, '', '/sso/finish');
+    if (!code) {
+      setError('This sign-in link is incomplete or was already used. Go back and sign in again.');
+      return;
+    }
     api<SessionResponse>('/auth/sso/finish', { method: 'POST', body: { code }, auth: false })
       .then((session) => {
         signIn(session);

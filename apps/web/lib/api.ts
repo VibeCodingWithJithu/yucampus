@@ -17,6 +17,11 @@ export class ApiError extends Error {
 }
 
 /** The message to show for anything thrown by `api()`. */
+/** A detail address that names nothing: unknown (404) or not even a valid id (400). */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 400);
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
 }

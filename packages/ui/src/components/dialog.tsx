@@ -38,7 +38,7 @@ export function Dialog({ open, onClose, title, description, children, className 
       }}
       className={cn(
         'm-0 h-full max-h-none w-full max-w-none bg-surface p-0 text-ink backdrop:bg-ink/40',
-        'sm:m-auto sm:h-auto sm:max-h-[90vh] sm:w-[560px] sm:rounded-card sm:border sm:border-border',
+        'sm:m-auto sm:h-fit sm:max-h-[90vh] sm:w-[560px] sm:rounded-card sm:border sm:border-border',
         className,
       )}
     >

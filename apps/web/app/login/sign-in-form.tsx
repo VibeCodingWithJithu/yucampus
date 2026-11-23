@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import type { SessionResponse, SignInMethods } from '@yucampus/types';
+import type { CollegeAddressStatus, SessionResponse, SignInMethods } from '@yucampus/types';
 import { Button, Field, cn } from '@yucampus/ui';
 import { passwordLoginSchema, requestOtpSchema, verifyOtpSchema } from '@yucampus/validation';
 import Link from 'next/link';
@@ -11,6 +11,8 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/components/auth-provider';
 import { api, errorMessage } from '@/lib/api';
+import { afterSignIn } from '@/lib/next-path';
+import { ROOT_DOMAIN } from '@/lib/tenant';
 import { SsoButtons } from './sso-buttons';
 
 type Method = 'mobile' | 'email';
@@ -33,8 +35,26 @@ export function SignInForm() {
 
   // Already signed in (or just signed in): go straight to the app.
   useEffect(() => {
-    if (status === 'signedIn') router.replace('/dashboard');
+    if (status === 'signedIn') router.replace(afterSignIn(window.location.search));
   }, [status, router]);
+
+  // An address that is not a college (a typo, or auth.<domain>): say so instead of a form that cannot work.
+  const college = useQuery({ queryKey: ['college-address'], queryFn: () => api<CollegeAddressStatus>('/auth/college', { auth: false }), retry: false });
+  if (college.data?.status === 'unknown') {
+    return (
+      <p role="alert" className="rounded-control bg-amber-soft px-3.5 py-3 text-sm font-medium text-ink">
+        This address is not a college on YuCampus. Check the address your college gave you, for example
+        yourcollege.{ROOT_DOMAIN}.
+      </p>
+    );
+  }
+  if (college.data?.status === 'suspended') {
+    return (
+      <p role="alert" className="rounded-control bg-red-soft px-3.5 py-3 text-sm font-medium text-red-strong">
+        YuCampus is paused for this college. Please contact your college admin or YuCampus support.
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">

@@ -19,6 +19,7 @@ import { EvidenceStatus } from '@/components/evidence-status';
 import { MetricPicker, useLinkableMetrics } from '@/components/metric-links';
 import { PageHeader } from '@/components/page-header';
 import { api, errorMessage } from '@/lib/api';
+import { useClampPage } from '@/lib/paging';
 import { formatDateTime, formatYearLabel, plural } from '@/lib/format';
 import { formatBytes } from '@/lib/upload';
 import { MAX_ZIP_BYTES, downloadAsZip } from '@/lib/zip';
@@ -59,16 +60,18 @@ export function LibraryScreen() {
     can('dashboards.view', ['college', 'department']);
   const canLink = can('evidence.approve_final', ['college']) || can('evidence.approve_department');
 
-  // The dashboard's search box opens the library with ?search=.
-  const [search, setSearch] = useState(useSearchParams().get('search') ?? '');
+  // Filters live in the address (QA 2026-11-23), so refresh, Back and a shared link keep them.
+  // The dashboard's search box opens the library with ?search=; My uploads links here with ?mine=true.
+  const url = useSearchParams();
+  const [search, setSearch] = useState(url.get('search') ?? '');
   const deferredSearch = useDeferredValue(search.trim());
-  const [yearId, setYearId] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
-  const [criterion, setCriterion] = useState('');
-  const [kind, setKind] = useState('');
-  const [statuses, setStatuses] = useState<string[]>([]);
-  const [mine, setMine] = useState(false);
-  const [page, setPage] = useState(1);
+  const [yearId, setYearId] = useState(url.get('yearId') ?? '');
+  const [departmentId, setDepartmentId] = useState(url.get('departmentId') ?? '');
+  const [criterion, setCriterion] = useState(url.get('criterion') ?? '');
+  const [kind, setKind] = useState(url.get('kind') ?? '');
+  const [statuses, setStatuses] = useState<string[]>(url.get('status')?.split(',').filter(Boolean) ?? []);
+  const [mine, setMine] = useState(url.get('mine') === 'true');
+  const [page, setPage] = useState(Math.max(1, Number(url.get('page')) || 1));
   const [selected, setSelected] = useState<Map<string, EvidenceCard>>(new Map());
   const [linking, setLinking] = useState(false);
   const [zipProgress, setZipProgress] = useState<string | null>(null);
@@ -103,6 +106,14 @@ export function LibraryScreen() {
   if (kind) params.set('kind', kind);
   if (statuses.length) params.set('status', statuses.join(','));
   if (mine) params.set('mine', 'true');
+  const address = new URLSearchParams(params);
+  address.delete('pageSize');
+  if (page === 1) address.delete('page');
+  const addressText = address.toString();
+  useEffect(() => {
+    const next = window.location.pathname + (addressText ? `?${addressText}` : '');
+    if (next !== window.location.pathname + window.location.search) window.history.replaceState(window.history.state, '', next);
+  }, [addressText]);
 
   const library = useQuery({
     queryKey: ['evidence', 'library', params.toString()],
@@ -110,6 +121,7 @@ export function LibraryScreen() {
     placeholderData: keepPreviousData,
   });
   const pages = library.data ? Math.max(1, Math.ceil(library.data.total / PAGE_SIZE)) : 1;
+  useClampPage(page, library.data ? pages : null, setPage);
   const filtersOn = Boolean(deferredSearch || yearId || departmentId || criterion || kind || statuses.length || mine);
 
   // Any filter change starts again from page 1.

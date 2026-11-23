@@ -6,6 +6,7 @@ import { Button, Card, Field, Notice, SelectField, Table, Td, Th } from '@yucamp
 import { Fragment, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { api, apiDownload, errorMessage } from '@/lib/api';
+import { useClampPage } from '@/lib/paging';
 import { plural } from '@/lib/format';
 
 const PAGE_SIZE = 30;
@@ -47,6 +48,7 @@ export function AuditScreen() {
     if (pageNumber === 1 && data?.asOf) setUntil(data.asOf);
   }, [pageNumber, data?.asOf]);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+  useClampPage(pageNumber, data ? pages : null, setPageNumber);
   const filtered = filters.size > 0;
   const change = (set: (value: string) => void) => (e: { target: { value: string } }) => {
     set(e.target.value);

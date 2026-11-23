@@ -7,7 +7,9 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { PageHeader } from '@/components/page-header';
-import { api, errorMessage } from '@/lib/api';
+import { api, apiDownload, errorMessage } from '@/lib/api';
+import { onTabListKeyDown } from '@/lib/tabs';
+import { useClampPage } from '@/lib/paging';
 import { formatYearLabel, plural } from '@/lib/format';
 import { formatRegisterValue } from '@/lib/registers';
 import { RecordDialog } from './record-dialog';
@@ -29,6 +31,7 @@ export function RegistersScreen() {
   const [pageNumber, setPageNumber] = useState(1);
   const [editing, setEditing] = useState<RegisterRecordView | 'new' | null>(null);
   const [importing, setImporting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const years = useQuery({ queryKey: ['academic-years'], queryFn: () => api<AcademicYearView[]>('/academic-years') });
@@ -69,11 +72,13 @@ export function RegistersScreen() {
     setMessage(null);
     router.replace(`${pathname}?register=${next}`, { scroll: false });
   };
-  const data = register.data;
+  // While another register loads, do not show the previous register's rows and buttons under the new tab.
+  const data = register.data?.definition.code === code ? register.data : undefined;
   const definition = data?.definition;
   const columns = definition?.fields.filter((f) => f.column) ?? [];
   const title = definition?.fields.find((f) => f.key === definition.titleField);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+  useClampPage(pageNumber, data ? pages : null, setPageNumber);
   const readsWholeCollege = can('registers.edit', ['college']) || can('dashboards.view', ['college']);
 
   return (
@@ -83,14 +88,26 @@ export function RegistersScreen() {
         title="Data registers"
         description="Enter each record once. YuCampus reuses it for NAAC, NBA, NIRF and AISHE."
         actions={
-          definition?.can.add ? (
+          definition ? (
             <>
-              {definition.can.import ? (
+              {definition.records > 0 ? (
+                <Button
+                  variant="secondary"
+                  disabled={downloading}
+                  onClick={() => {
+                    setDownloading(true);
+                    void apiDownload(`/registers/${definition.code}/download?year=${yearId}`, 'register.xlsx').finally(() => setDownloading(false));
+                  }}
+                >
+                  {downloading ? 'Preparing…' : 'Download records'}
+                </Button>
+              ) : null}
+              {definition.can.add && definition.can.import ? (
                 <Button variant="secondary" onClick={() => setImporting(true)}>
                   Import from Excel
                 </Button>
               ) : null}
-              <Button onClick={() => setEditing('new')}>Add a record</Button>
+              {definition.can.add ? <Button onClick={() => setEditing('new')}>Add a record</Button> : null}
             </>
           ) : undefined
         }
@@ -99,13 +116,14 @@ export function RegistersScreen() {
       {list.isError ? <Notice tone="error">{errorMessage(list.error)}</Notice> : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
-        <div role="tablist" aria-label="Registers" className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Registers" className="flex flex-wrap gap-2" onKeyDown={onTabListKeyDown}>
           {list.data?.map((r) => (
             <button
               key={r.code}
               type="button"
               role="tab"
               aria-selected={r.code === code}
+              tabIndex={r.code === code ? 0 : -1}
               onClick={() => pick(r.code)}
               className={cn(
                 'h-11 cursor-pointer rounded-control border px-4 text-sm',
@@ -126,6 +144,11 @@ export function RegistersScreen() {
         </SelectField>
       </div>
 
+      {register.isPlaceholderData ? (
+        <p role="status" className="text-sm text-muted">
+          Loading…
+        </p>
+      ) : null}
       {definition ? (
         <>
           <Card aria-labelledby="use-h" className="flex flex-wrap items-center gap-2.5 py-4 sm:py-4">

@@ -18,6 +18,7 @@ import { RegistersService } from './registers.service.js';
 
 const codeParam = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{1,39}$/);
 const copySchema = z.object({ toYearId: z.uuid() });
+const yearQuery = z.object({ year: z.uuid().optional() });
 
 @ApiTags('registers')
 @ApiBearerAuth()
@@ -76,6 +77,21 @@ export class RegistersController {
   @ApiOperation({ summary: "Copy the previous year's records into an empty year" })
   copy(@CurrentUser() actor: AuthUser, @Param('code', new ZodPipe(codeParam)) code: string, @Body(new ZodPipe(copySchema)) body: { toYearId: string }) {
     return this.registers.copy(actor, code, body.toYearId);
+  }
+
+  @Get(':code/download')
+  @ApiQuery({ name: 'year', required: false })
+  @ApiOperation({ summary: "The year's records as an Excel sheet, in the import sheet's columns" })
+  async download(
+    @CurrentUser() actor: AuthUser,
+    @Param('code', new ZodPipe(codeParam)) code: string,
+    @ZodQuery(yearQuery) query: { year?: string },
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const file = await this.registers.download(actor, code, query.year);
+    response.setHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    response.setHeader('content-disposition', `attachment; filename="register.xlsx"; filename*=UTF-8''${encodeURIComponent(file.name)}`);
+    return new StreamableFile(file.body);
   }
 
   @Get(':code/sheet')

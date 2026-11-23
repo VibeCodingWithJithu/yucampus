@@ -7,6 +7,7 @@ import { useDeferredValue, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { PageHeader } from '@/components/page-header';
 import { api, errorMessage } from '@/lib/api';
+import { useClampPage } from '@/lib/paging';
 import { initials } from '@/lib/format';
 import { ImportDialog } from './import-dialog';
 import { PersonDialog } from './person-dialog';
@@ -49,6 +50,7 @@ export function UsersScreen() {
   });
   const counts = users.data?.counts;
   const pages = users.data ? Math.max(1, Math.ceil(users.data.total / PAGE_SIZE)) : 1;
+  useClampPage(page, users.data ? pages : null, setPage);
 
   return (
     <>

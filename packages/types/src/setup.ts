@@ -161,6 +161,11 @@ export interface SsoSettingsView {
 /** What the sign-in page shows: providers both turned on by the college and available on this server. */
 export type SsoOptions = Record<SsoProvider, boolean>;
 
+/** GET /auth/college: whether the address the sign-in page is on belongs to a college. */
+export interface CollegeAddressStatus {
+  status: 'open' | 'suspended' | 'unknown';
+}
+
 /** GET /auth/methods: sign-in methods besides email and password. mobile is false until SMS can be sent. */
 export interface SignInMethods {
   mobile: boolean;

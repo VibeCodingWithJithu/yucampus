@@ -315,6 +315,23 @@ describe('Excel', () => {
     expect(await codeOf(registers.import(faculty, 'FACULTY', { academicYearId: years.current, rows: [{ data: profile('Me again') }] }))).toBe('forbidden');
     expect((await registers.list(faculty)).every((r) => r.can.add && !r.can.import)).toBe(true);
   });
+
+  it('downloads the year records in the import columns, only those the person may read', async () => {
+    const read = async (actor: Parameters<typeof registers.download>[0]) => {
+      const file = await registers.download(actor, 'FACULTY', years.current);
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(file.body as never);
+      const sheet = workbook.worksheets[0]!;
+      return { file, rows: sheet.rowCount - 1, headings: (sheet.getRow(1).values as string[]).slice(1) };
+    };
+    const all = await read(iqac);
+    expect(all.headings.slice(0, 3)).toEqual(['Department code', 'YuCampus account (email)', 'Name']);
+    expect(all.rows).toBe((await page(iqac, 'FACULTY')).total);
+    expect(all.file.name).toMatch(/.xlsx$/);
+    const own = await read(faculty);
+    expect(own.rows).toBe((await page(faculty, 'FACULTY')).total);
+    expect(own.rows).toBeLessThan(all.rows);
+  });
 });
 
 describe('Rules and tenancy', () => {

@@ -5,6 +5,7 @@ import { canOpenSection } from '@yucampus/types';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { NAV } from '@/lib/nav';
+import { signInFor } from '@/lib/next-path';
 import { AppSidebar } from './app-sidebar';
 import { BottomNav } from './bottom-nav';
 import { useAuth } from './auth-provider';
@@ -17,8 +18,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (status === 'signedOut') router.replace('/login');
-  }, [status, router]);
+    if (status === 'signedOut') router.replace(signInFor(pathname, window.location.search));
+  }, [status, router, pathname]);
 
   if (status !== 'signedIn') {
     return (

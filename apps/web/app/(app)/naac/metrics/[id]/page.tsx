@@ -5,12 +5,13 @@ import type { MetricDetailView } from '@yucampus/types';
 import { Button, Card, Notice, StatusPill, buttonClasses, cn } from '@yucampus/ui';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { MetricData } from '@/components/metric-data';
 import { PageHeader } from '@/components/page-header';
 import { ReadinessBar, ReadinessPill, UnverifiedNotice } from '@/components/readiness';
-import { api, errorMessage } from '@/lib/api';
+import { NotFoundCard } from '@/components/not-found-card';
+import { api, errorMessage, isNotFound } from '@/lib/api';
 import { formatDateTime, formatYearLabel } from '@/lib/format';
 
 export default function MetricPage() {
@@ -51,7 +52,8 @@ export default function MetricPage() {
         }
       />
       {metric.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
-      {metric.isError ? <Notice tone="error">{errorMessage(metric.error)}</Notice> : null}
+      {isNotFound(metric.error) ? <NotFoundCard what="metric" backHref="/naac" backLabel="Back to NAAC" /> : null}
+      {metric.isError && !isNotFound(metric.error) ? <Notice tone="error">{errorMessage(metric.error)}</Notice> : null}
       {data ? (
         <>
           {!data.framework.verified ? <UnverifiedNotice sourceTitle={data.framework.sourceTitle} /> : null}
@@ -168,6 +170,7 @@ export default function MetricPage() {
 function Comments({ metric, onChange }: { metric: MetricDetailView; onChange: (updated: MetricDetailView) => void }) {
   const [body, setBody] = useState('');
   const inputId = useId();
+  const posting = useRef(false);
   const add = useMutation({
     mutationFn: () => api<MetricDetailView>(`/metrics/${metric.id}/comments`, { method: 'POST', body: { body } }),
     onSuccess: (updated) => {
@@ -192,7 +195,10 @@ function Comments({ metric, onChange }: { metric: MetricDetailView; onChange: (u
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (body.trim()) add.mutate();
+          // A ref, not isPending: a fast double click submits twice before the button re-renders as disabled.
+          if (!body.trim() || posting.current) return;
+          posting.current = true;
+          add.mutate(undefined, { onSettled: () => (posting.current = false) });
         }}
         className="flex flex-col gap-2"
       >

@@ -52,13 +52,15 @@ export function MetricPicker({
         {[...groups].map(([group, list]) => (
           <optgroup key={group} label={group}>
             {list.map((metric) => (
-              <option key={metric.id} value={metric.id}>
-                {metric.code} · {metric.name}
+              // Long official names made the list wider than the screen (QA 2026-11-23); the full name shows below once chosen.
+              <option key={metric.id} value={metric.id} title={metric.name}>
+                {metric.code} · {shorten(metric.name)}
               </option>
             ))}
           </optgroup>
         ))}
       </SelectField>
+      {chosen && chosen.name.length > SHORT ? <p className="-mt-1 text-[13px] text-secondary">{chosen.code} · {chosen.name}</p> : null}
       {chosen && chosen.documents.length > 1 ? (
         <SelectField
           label="Which document is this?"
@@ -142,4 +144,10 @@ export function MetricLinks({ item, onChange }: { item: EvidenceDetail; onChange
       {save.isError ? <Notice tone="error">{errorMessage(save.error)}</Notice> : null}
     </div>
   );
+}
+
+const SHORT = 60;
+
+function shorten(name: string): string {
+  return name.length > SHORT ? `${name.slice(0, SHORT - 1).trimEnd()}…` : name;
 }
