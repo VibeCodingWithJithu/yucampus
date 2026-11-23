@@ -16,6 +16,27 @@ describe('file keys', () => {
   });
 });
 
+describe('links with a separate public address', () => {
+  it('carry the public address, while the API keeps its own (signing needs no network)', async () => {
+    const split = new S3Storage({
+      endpoint: 'http://storage:8333',
+      publicEndpoint: 'https://files.example.test',
+      region: 'ap-south-1',
+      bucket: 'yucampus-evidence',
+      accessKeyId: 'test',
+      secretAccessKey: 'test-secret',
+      linkSeconds: 60,
+    });
+    const key = newFileKey(COLLEGE, 'evidence', 'sample.pdf');
+    const upload = await split.presignUpload({ key, contentType: 'application/pdf', size: 10 });
+    const download = await split.presignDownload({ key, fileName: 'sample.pdf' });
+    for (const link of [upload.url, download.url]) {
+      expect(new URL(link).origin).toBe('https://files.example.test');
+      expect(new URL(link).pathname).toBe(`/yucampus-evidence/${key}`);
+    }
+  });
+});
+
 const endpoint = process.env.S3_TEST_ENDPOINT ?? 'http://localhost:9000';
 const storage = new S3Storage({
   endpoint,

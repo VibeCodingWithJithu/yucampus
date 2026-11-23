@@ -25,8 +25,10 @@ x-app: &app
     DATABASE_URL: postgresql://yucampus_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}@postgres:5432/yucampus
     DATABASE_MIGRATE_URL: postgresql://yucampus:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/yucampus
     REDIS_URL: redis://redis:6379
-    # Browsers upload straight to storage at files.<domain>; the API reaches the same address inside the server.
-    S3_ENDPOINT: https://files.${ROOT_DOMAIN}
+    # Browsers upload straight to storage at files.<domain> (the links carry that address); the API's own calls go
+    # straight to the storage container. Through Cloudflare a just-uploaded file was briefly answered with 403.
+    S3_ENDPOINT: http://storage:8333
+    S3_PUBLIC_ENDPOINT: https://files.${ROOT_DOMAIN}
     S3_REGION: ap-south-1
     S3_BUCKET: yucampus-evidence
     S3_SETUP: 'true'

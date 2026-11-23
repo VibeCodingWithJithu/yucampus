@@ -103,8 +103,16 @@ export class AppConfig {
    */
   prepareStorage = true;
 
-  storage: { endpoint: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string; linkSeconds: number } | null =
-    null;
+  storage: {
+    endpoint: string;
+    /** Address in the links browsers get (S3_PUBLIC_ENDPOINT); endpoint when not set. */
+    publicEndpoint?: string;
+    region: string;
+    bucket: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    linkSeconds: number;
+  } | null = null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -140,6 +148,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY && env.S3_SECRET_KEY) {
     config.storage = {
       endpoint: env.S3_ENDPOINT,
+      ...(env.S3_PUBLIC_ENDPOINT ? { publicEndpoint: env.S3_PUBLIC_ENDPOINT } : {}),
       region: env.S3_REGION ?? 'ap-south-1',
       bucket: env.S3_BUCKET,
       accessKeyId: env.S3_ACCESS_KEY,

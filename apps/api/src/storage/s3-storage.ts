@@ -15,7 +15,14 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { FileStorage, type PresignedRequest } from './file-storage.js';
 
 export interface S3Settings {
+  /** Where the API itself reaches storage (on the pilot server: http://storage:8333, inside Docker). */
   endpoint: string;
+  /**
+   * Where browsers reach storage, used only in upload and download links (e.g. https://files.<rootDomain>).
+   * Defaults to endpoint. Keeping the API's own calls off the public address matters behind Cloudflare: right after
+   * an upload it answered 403 for a few seconds, so saving the evidence failed (fixed 2026-11-23).
+   */
+  publicEndpoint?: string;
   region: string;
   bucket: string;
   accessKeyId: string;
@@ -27,20 +34,26 @@ export interface S3Settings {
 /** Any S3-compatible provider. Only standard S3 calls are used, so providers are interchangeable. */
 export class S3Storage extends FileStorage {
   private readonly client: S3Client;
+  /** Signs the links browsers use; the same client unless storage has a separate public address. */
+  private readonly signer: S3Client;
 
   constructor(private readonly settings: S3Settings) {
     super();
-    this.client = new S3Client({
-      endpoint: settings.endpoint,
-      region: settings.region,
-      credentials: { accessKeyId: settings.accessKeyId, secretAccessKey: settings.secretAccessKey },
-      // Path-style URLs (endpoint/bucket/key) work with every provider, including local ones.
-      forcePathStyle: true,
-      // Otherwise the SDK signs a checksum of an empty body into pre-signed upload links, so every real
-      // upload is refused, and several S3-compatible providers do not support these checksums anyway.
-      requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
-    });
+    const clientFor = (endpoint: string) =>
+      new S3Client({
+        endpoint,
+        region: settings.region,
+        credentials: { accessKeyId: settings.accessKeyId, secretAccessKey: settings.secretAccessKey },
+        // Path-style URLs (endpoint/bucket/key) work with every provider, including local ones.
+        forcePathStyle: true,
+        // Otherwise the SDK signs a checksum of an empty body into pre-signed upload links, so every real
+        // upload is refused, and several S3-compatible providers do not support these checksums anyway.
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
+      });
+    this.client = clientFor(settings.endpoint);
+    this.signer =
+      settings.publicEndpoint && settings.publicEndpoint !== settings.endpoint ? clientFor(settings.publicEndpoint) : this.client;
   }
 
   async presignUpload({ key, contentType, size }: { key: string; contentType: string; size: number }): Promise<PresignedRequest> {
@@ -50,7 +63,7 @@ export class S3Storage extends FileStorage {
       ContentType: contentType,
       ContentLength: size,
     });
-    const url = await getSignedUrl(this.client, command, {
+    const url = await getSignedUrl(this.signer, command, {
       expiresIn: this.settings.linkSeconds,
       // Signed, so the browser cannot upload a different type or size than the API approved.
       signableHeaders: new Set(['content-type', 'content-length']),
@@ -65,7 +78,7 @@ export class S3Storage extends FileStorage {
       Key: key,
       ResponseContentDisposition: `${inline ? 'inline' : 'attachment'}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
     });
-    const url = await getSignedUrl(this.client, command, { expiresIn: this.settings.linkSeconds });
+    const url = await getSignedUrl(this.signer, command, { expiresIn: this.settings.linkSeconds });
     return { url, method: 'GET', headers: {}, expiresAt: this.expiry() };
   }
 

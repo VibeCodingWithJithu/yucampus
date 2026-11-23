@@ -76,7 +76,9 @@ All YuCampus app data (database, files, backups) stays in India.
     so strangers cannot make Caddy request certificates for made-up names. DNS needs only two A records.
   - The bare yucampus. address redirects to yubhiantechnologies.in for now; admin./ redirects to /admin.
   - Files: SeaweedFS on the same server, reached by browsers at files.<rootDomain> through Caddy (uploads stay
-    pre-signed and direct). S3_SETUP=true lets the API create the bucket and its CORS rule on start. Moving to S3
+    pre-signed and direct). The API itself talks to the storage container directly (S3_ENDPOINT=http://storage:8333)
+    and puts the public address only into links (S3_PUBLIC_ENDPOINT) (decided 2026-11-23: through Cloudflare a
+    just-uploaded file was answered with 403 for a few seconds, so saving evidence failed with an error). S3_SETUP=true lets the API create the bucket and its CORS rule on start. Moving to S3
     Mumbai later is a change of the S3_* settings and copying the files.
   - A production database gets the rules files only (pnpm db:rules), never the sample college or sample team account.
   - Backups: a nightly database dump and file archive on the server, kept 14 days, plus a copy to a second Indian
