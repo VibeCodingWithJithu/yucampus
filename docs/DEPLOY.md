@@ -22,6 +22,29 @@ time someone opens its address, so the very first visit takes a few extra second
 
 ---
 
+## Where the live site runs now (decided 2026-12-03)
+
+The live site moved from the home computer to Oracle Cloud on 3 December 2026, keeping the Cloudflare Tunnel
+(docker-compose.tunnel.yml): no ports are opened and no Caddy runs. The server is the Always Free
+**VM.Standard.E2.1.Micro** (1 OCPU, 1 GB, x86) in Hyderabad, Oracle Linux 9, user `opc`, settings in `~/production`.
+Ampere (A1) capacity was not available, and the account stays on the free tier for now.
+
+- Memory: kdump is switched off (it reserved 448 MB) and there is a 4 GB swap file, so about 945 MB is usable;
+  YuCampus uses about 600 MB. If it gets slow with many users, move to Ampere A1 or a bigger shape: nothing in
+  YuCampus changes, only the server.
+- The server is too small to build images. Build on the PC (the image is amd64, like the server), then copy it:
+  ```
+  docker build -t yucampus:latest --build-arg NEXT_PUBLIC_ROOT_DOMAIN=yubhiantechnologies.in --build-arg NEXT_PUBLIC_SSO_URL=https://auth.yubhiantechnologies.in .
+  docker save yucampus:latest | gzip -1 > yucampus.tar.gz
+  scp -i ~/.ssh/oracle_yucampus yucampus.tar.gz opc@<server address>:~
+  ssh -i ~/.ssh/oracle_yucampus opc@<server address> "gunzip -c yucampus.tar.gz | docker load && cd production && docker compose up -d api web && rm ~/yucampus.tar.gz"
+  ```
+  Rules files changed? Also run `docker compose run --rm tools pnpm db:rules` there.
+- Only one tunnel may run at a time. The home computer's copy is stopped; never start it again while the server
+  runs, or Cloudflare splits visitors between two databases.
+- The SSH key is `oracle_yucampus` in the PC's `.ssh` folder. Keep a copy somewhere safe: Oracle cannot add a key to
+  an existing server, so a lost key means rebuilding the server.
+
 ## 1. Get a server in India (about 30 minutes)
 
 A domain only gives names; the app itself (web app, API, database, files) has to run on a computer that is always
