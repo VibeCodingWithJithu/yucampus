@@ -272,3 +272,25 @@ interactive) led to these decisions:
   before. Meant for people's own phones and laptops, not shared or lab computers.
 - Sign-ins by mobile code, email link (new password) and Google/Microsoft follow the same default (end on close).
 - Sign out still ends the session at once. The team panel is unchanged (its own sign-in rules).
+
+## Security fixes from the December review (decided 2026-12-08)
+
+- **Remove access.** People and roles has "Remove access" for a person (same rights as editing them; a college admin
+  for admins; nobody can remove themselves or the last college admin). A removed person cannot sign in by any
+  method, every session ends at once, open password links stop working, and they leave pickers (tasks, registers,
+  heads of department) and email notices. Their uploads, approvals and audit history stay. "Restore access" undoes
+  it. The list hides removed people unless the "Removed" filter is chosen. An access token already issued keeps
+  working until it expires (at most 15 minutes), as for sign-out.
+- **Changing someone's email, mobile or roles ends their sessions** (unless it is the person editing themself), so
+  an account handed to someone else cannot be kept by the previous holder.
+- **Sign-in limit address.** The visitor's address is the right-most public address in X-Forwarded-For, which
+  Cloudflare adds; anything the visitor sends is to its left and ignored.
+- **Public survey answers** are limited per network address and survey: 60 a minute (a class answering together
+  on college Wi-Fi) and 300 a day.
+- **Sign out and session renewal refuse requests from other websites** (browser Sec-Fetch-Site: cross-site), so a
+  page elsewhere cannot sign people out.
+- **Plain error answers:** too-large bodies answer 413, unreadable JSON and text with null characters answer 400,
+  unknown addresses answer a fixed "not found" message; none answer 500.
+- **The sample seed refuses to run in production.** Browsers are told to use HTTPS only (HSTS, production).
+- Dependency updates: body-parser, multer, qs (server); fast-uri and effect (browser forms); nodemailer.
+- Screens stop retrying a request the server refused with a 4xx answer, so "not found" shows at once.
