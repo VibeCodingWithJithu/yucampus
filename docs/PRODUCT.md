@@ -263,3 +263,12 @@ interactive) led to these decisions:
 - Reviewer notifications open the item to review.
 - Error messages are plain language everywhere, including limits ("Keep this under 200 characters").
 - A YuCampus "page not found" page; an address that is not a college says so on the sign-in page.
+
+## Signing out when the browser closes (decided 2026-12-08)
+
+- Closing the browser or app ends a college sign-in by default: the session cookie has no expiry date, and the
+  server also ends such a session after 12 hours, even if the browser restores its cookies.
+- A "Keep me signed in on this device" tick box on the sign-in page keeps the person signed in for 30 days, as
+  before. Meant for people's own phones and laptops, not shared or lab computers.
+- Sign-ins by mobile code, email link (new password) and Google/Microsoft follow the same default (end on close).
+- Sign out still ends the session at once. The team panel is unchanged (its own sign-in rules).

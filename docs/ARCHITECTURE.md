@@ -43,7 +43,9 @@
   college's own address with a one-time code (60 seconds, stored hashed). That page exchanges the code for a normal
   session, so the refresh cookie stays on the college's own host. Client ids and secrets come from environment
   variables (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET).
-- Auth: JWT access + refresh tokens, mobile OTP, Google/Microsoft SSO. Authorisation is permission-based:
+- Auth: JWT access + refresh tokens, mobile OTP, Google/Microsoft SSO. The refresh cookie is a browser-session cookie
+  (12 hours on the server) unless the person ticks "Keep me signed in" (30 days); refresh_tokens.persistent records
+  which, and rotation keeps it (decided 2026-12-08). Authorisation is permission-based:
   roles are default permission templates that each college can adjust (docs/PRODUCT.md, "Permissions").
 - Later: Tauri desktop (reuses web UI), React Native (Expo) mobile.
 - CI/CD: GitHub Actions. Monitoring: Sentry. Tests: Vitest + Playwright.
