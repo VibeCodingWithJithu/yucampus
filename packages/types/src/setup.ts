@@ -79,9 +79,12 @@ export interface UserView {
   status: UserStatus;
   roles: (RoleAssignment & { departmentCode: string | null })[];
   lastLoginAt: string | null;
+  /** When the college removed this person's access; null while they have access. */
+  removedAt: string | null;
 }
 
-export type UserCounts = Record<UserStatus | 'total', number>;
+/** People with access, by status; "removed" counts people whose access was taken away (not in "total"). */
+export type UserCounts = Record<UserStatus | 'total' | 'removed', number>;
 
 export interface UserImportProblem {
   /** 1-based spreadsheet row number, counting the heading row as row 1. */

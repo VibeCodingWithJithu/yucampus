@@ -121,6 +121,7 @@ export class TasksService implements OnModuleInit {
       const users = await db.user.findMany({
         where: {
           collegeId: actor.collegeId,
+          removedAt: null,
           ...(scope.college ? {} : { roles: { some: { departmentId: { in: scope.departments } } } }),
         },
         select: { id: true, name: true, roles: { select: { role: true, departmentId: true } } },

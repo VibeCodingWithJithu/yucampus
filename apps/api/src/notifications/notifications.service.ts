@@ -224,7 +224,7 @@ export class NotificationsService implements OnModuleInit {
     });
     if (pending.length === 0) return 0;
     const users = await db.user.findMany({
-      where: { collegeId, id: { in: [...new Set(pending.map((n) => n.userId))] }, emailDigest: digest, email: { not: null } },
+      where: { collegeId, id: { in: [...new Set(pending.map((n) => n.userId))] }, emailDigest: digest, email: { not: null }, removedAt: null },
       select: { id: true, name: true, email: true },
     });
     if (users.length === 0) return 0;

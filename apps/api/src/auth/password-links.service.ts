@@ -78,7 +78,7 @@ export class PasswordLinksService implements OnModuleInit {
   async sendInvites(collegeId: string, userIds: readonly string[]): Promise<number> {
     const created = await this.prisma.forTenant(collegeId, async (db) => {
       const users = await db.user.findMany({
-        where: { collegeId, id: { in: [...userIds] }, email: { not: null } },
+        where: { collegeId, id: { in: [...userIds] }, email: { not: null }, removedAt: null },
         select: { id: true, name: true, email: true },
       });
       const out = [];
@@ -99,7 +99,7 @@ export class PasswordLinksService implements OnModuleInit {
 
   async sendReset(collegeId: string, email: string): Promise<boolean> {
     const found = await this.prisma.forTenant(collegeId, async (db) => {
-      const user = await db.user.findFirst({ where: { collegeId, email }, select: { id: true, name: true, email: true } });
+      const user = await db.user.findFirst({ where: { collegeId, email, removedAt: null }, select: { id: true, name: true, email: true } });
       if (!user) return null;
       const recent = await db.passwordLink.count({
         where: { collegeId, userId: user.id, purpose: 'reset', createdAt: { gt: new Date(Date.now() - RESET_PAUSE_MS) } },

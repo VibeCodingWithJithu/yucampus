@@ -161,7 +161,8 @@ export const userListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
   search: z.string().trim().max(100).optional(),
   role: z.enum(ASSIGNABLE_ROLES).optional(),
-  status: z.enum(['active', 'invited', 'not_joined']).optional(),
+  /** "removed": people whose access was removed. Without it, only people with access are listed. */
+  status: z.enum(['active', 'invited', 'not_joined', 'removed']).optional(),
   departmentId: z.uuid().optional(),
 });
 export type UserListQuery = z.infer<typeof userListQuerySchema>;

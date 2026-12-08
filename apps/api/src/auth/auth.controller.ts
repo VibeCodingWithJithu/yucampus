@@ -97,6 +97,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SessionResponse> {
+    refuseCrossSite(request);
     try {
       return this.finish(response, await this.auth.refresh(college, readCookie(request, REFRESH_COOKIE)));
     } catch (error) {
@@ -115,8 +116,10 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    await this.auth.logout(college, readCookie(request, REFRESH_COOKIE));
-    response.clearCookie(REFRESH_COOKIE, { path: COOKIE_PATH });
+    refuseCrossSite(request);
+    const token = readCookie(request, REFRESH_COOKIE);
+    await this.auth.logout(college, token);
+    if (token) response.clearCookie(REFRESH_COOKIE, { path: COOKIE_PATH });
   }
 
   @Public()
@@ -244,6 +247,16 @@ export class AuthController {
       ...(started.persistent ? { maxAge: this.config.refreshTokenDays * 24 * 60 * 60 * 1000 } : {}),
     });
     return started.session;
+  }
+}
+
+/**
+ * A page on another website must not sign people out or renew their session (security review 2026-12-08). Browsers
+ * mark such requests "Sec-Fetch-Site: cross-site"; college addresses under the same domain are "same-site".
+ */
+function refuseCrossSite(request: Request) {
+  if (request.headers['sec-fetch-site'] === 'cross-site') {
+    throw apiError(403, 'cross_site', 'This request came from another website.');
   }
 }
 

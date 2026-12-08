@@ -36,7 +36,7 @@
     "exceljs": "4.4.0",
     "ioredis": "6.0.0",
     "jose": "^6.2.12",
-    "nodemailer": "10.0.13",
+    "nodemailer": "10.1.4",
     "pdfkit": "0.20.2",
     "pglite-prisma-adapter": "^0.7.2",
     "reflect-metadata": "^0.2.2",

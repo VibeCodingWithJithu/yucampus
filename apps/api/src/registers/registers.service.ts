@@ -247,10 +247,10 @@ export class RegistersService {
       // Who a record can be linked to: everyone for college-wide editors, department people for HODs, oneself for faculty.
       const people = definition.person
         ? access.edit.college
-          ? await db.user.findMany({ where: { collegeId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 3000 })
+          ? await db.user.findMany({ where: { collegeId, removedAt: null }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 3000 })
           : access.edit.departments.length
             ? await db.user.findMany({
-                where: { collegeId, roles: { some: { departmentId: { in: access.edit.departments } } } },
+                where: { collegeId, removedAt: null, roles: { some: { departmentId: { in: access.edit.departments } } } },
                 select: { id: true, name: true },
                 orderBy: { name: 'asc' },
               })

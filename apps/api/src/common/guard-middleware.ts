@@ -14,13 +14,45 @@ const LIMITS: { pattern: RegExp; max: number }[] = [
 const WINDOW_MS = 60_000;
 const hits = new Map<string, number[]>();
 
-/** The visitor's address: Cloudflare's header first (the tunnel), then the proxy chain, then the socket. */
+const PRIVATE = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|fc|fd|fe80:|::ffff:(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\.)/i;
+
+/**
+ * The visitor's address (security review 2026-12-08). Cloudflare appends the real address to X-Forwarded-For and our
+ * own hops (tunnel, web server) add private addresses after it, so the right-most public entry is the visitor.
+ * Anything the visitor sends themselves sits to its left and is ignored; CF-Connecting-IP is not trusted.
+ */
 export function clientAddress(req: Request): string {
-  const cf = req.headers['cf-connecting-ip'];
-  if (typeof cf === 'string' && cf) return cf;
   const forwarded = req.headers['x-forwarded-for'];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
-  return first || req.socket.remoteAddress || 'unknown';
+  const chain = (Array.isArray(forwarded) ? forwarded.join(',') : (forwarded ?? '')).split(',').map((part) => part.trim()).filter(Boolean);
+  for (let i = chain.length - 1; i >= 0; i--) if (!PRIVATE.test(chain[i]!)) return chain[i]!;
+  return chain.at(-1) || req.socket.remoteAddress || 'unknown';
+}
+
+// Public survey answers (security review 2026-12-08): per network address and survey link, every answer counts.
+// 60 a minute lets a whole class answer together on college Wi-Fi; 300 a day stops one address flooding a survey.
+const SURVEY_ANSWERS = /^\/api\/v1\/public\/surveys\/([^/]+)\/answers$/;
+const SURVEY_LIMITS = [
+  { windowMs: 60_000, max: 60 },
+  { windowMs: 24 * 60 * 60_000, max: 300 },
+];
+const surveyHits = new Map<string, number[]>();
+
+export function surveyAnswerLimit(req: Request, res: Response, next: NextFunction) {
+  const match = req.method === 'POST' ? SURVEY_ANSWERS.exec(req.path) : null;
+  if (!match) return next();
+  const key = `${match[1]}:${clientAddress(req)}`;
+  const now = Date.now();
+  const recent = (surveyHits.get(key) ?? []).filter((t) => now - t < SURVEY_LIMITS[1]!.windowMs);
+  for (const limit of SURVEY_LIMITS) {
+    if (recent.filter((t) => now - t < limit.windowMs).length >= limit.max) {
+      res.status(429).json({ statusCode: 429, code: 'too_many_answers', message: 'Too many answers from this network. Please try again later.' });
+      return;
+    }
+  }
+  recent.push(now);
+  surveyHits.set(key, recent);
+  if (surveyHits.size > 10_000) for (const [k, v] of surveyHits) if (!v.some((t) => now - t < SURVEY_LIMITS[1]!.windowMs)) surveyHits.delete(k);
+  next();
 }
 
 export function signInRateLimit(req: Request, res: Response, next: NextFunction) {

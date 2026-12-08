@@ -293,4 +293,3 @@ interactive) led to these decisions:
   unknown addresses answer a fixed "not found" message; none answer 500.
 - **The sample seed refuses to run in production.** Browsers are told to use HTTPS only (HSTS, production).
 - Dependency updates: body-parser, multer, qs (server); fast-uri and effect (browser forms); nodemailer.
-- Screens stop retrying a request the server refused with a 4xx answer, so "not found" shows at once.

@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
-import { securityHeaders, signInRateLimit } from './common/guard-middleware.js';
+import { securityHeaders, signInRateLimit, surveyAnswerLimit } from './common/guard-middleware.js';
 import { AppConfig } from './config.js';
 import { SAMPLE_PASSWORD, SAMPLE_USERS } from './prisma/seed-data.js';
 
@@ -17,7 +17,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   // No "X-Powered-By: Express"; plain security headers; a per-address limit on sign-in requests (QA 2026-11-23).
   (app.getHttpAdapter().getInstance() as { disable(setting: string): void }).disable('x-powered-by');
-  app.use(securityHeaders, signInRateLimit);
+  app.use(securityHeaders, signInRateLimit, surveyAnswerLimit);
 
   const openApi = new DocumentBuilder()
     .setTitle('YuCampus API')

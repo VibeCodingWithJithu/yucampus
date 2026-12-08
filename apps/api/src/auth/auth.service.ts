@@ -58,7 +58,7 @@ export class AuthService {
           expiresAt: new Date(now + this.config.otpSeconds * 1000),
         },
       });
-      const user = await db.user.findFirst({ where: { collegeId, mobile }, select: { id: true } });
+      const user = await db.user.findFirst({ where: { collegeId, mobile, removedAt: null }, select: { id: true } });
       if (!user) return null;
       return db.college.findUniqueOrThrow({ where: { id: collegeId }, select: { name: true } });
     });
@@ -86,7 +86,7 @@ export class AuthService {
         return null;
       }
       await db.otpCode.update({ where: { id: otp.id }, data: { consumedAt: now } });
-      const user = await db.user.findFirst({ where: { collegeId, mobile }, select: { id: true } });
+      const user = await db.user.findFirst({ where: { collegeId, mobile, removedAt: null }, select: { id: true } });
       return user ? this.startSession(db, collegeId, user.id, 'otp', remember) : null;
     });
 
@@ -99,7 +99,7 @@ export class AuthService {
 
     const user = await this.prisma.forTenant(collegeId, (db) =>
       db.user.findFirst({
-        where: { collegeId, email },
+        where: { collegeId, email, removedAt: null },
         select: { id: true, passwordHash: true, failedLogins: true, lockedUntil: true },
       }),
     );
@@ -296,8 +296,9 @@ export class AuthService {
   }
 
   private async loadUser(db: TenantClient, collegeId: string, userId: string): Promise<SessionUser | null> {
+    // A removed person gets no new tokens, so every way in (sign-in, renewal, links, Google/Microsoft) stops.
     const user = await db.user.findFirst({
-      where: { id: userId, collegeId },
+      where: { id: userId, collegeId, removedAt: null },
       select: {
         id: true,
         name: true,

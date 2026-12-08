@@ -52,6 +52,20 @@ export class UsersController {
     return this.users.resendInvite(actor, id);
   }
 
+  @Post(':id/remove')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Remove a person\'s access: no sign-in, all sessions end. Their history stays.' })
+  removeAccess(@CurrentUser() actor: AuthUser, @IdParam() id: string) {
+    return this.users.removeAccess(actor, id);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Give a removed person their access back' })
+  restoreAccess(@CurrentUser() actor: AuthUser, @IdParam() id: string) {
+    return this.users.restoreAccess(actor, id);
+  }
+
   @Post('import')
   @HttpCode(200)
   @ApiZodBody(userImportSchema)

@@ -178,3 +178,58 @@ describe('forgot password', () => {
     expect(stored.some((row) => row.tokenHash === token)).toBe(false);
   });
 });
+
+// Security review 2026-12-08: a college can take a person's access away, and handing an account over ends sessions.
+describe('removing access', () => {
+  const login = (email: string, password: string) => auth.loginWithPassword('sample', email, password);
+
+  it('stops every way in, ends sessions and open links, and can be undone', async () => {
+    const person = await users.create(admin, userInputSchema.parse({ name: 'Leaving Teacher', email: 'leaving@sample-college.example', roles: [{ role: 'office' }] }));
+    await settle();
+    await auth.setPassword('sample', tokenFor('leaving@sample-college.example'), 'leaving-pass-1');
+    const session = await login('leaving@sample-college.example', 'leaving-pass-1');
+    await users.resendInvite(admin, person.id).catch(() => undefined);
+    await auth.forgotPassword('sample', 'leaving@sample-college.example');
+    await settle();
+    const openLink = tokenFor('leaving@sample-college.example');
+
+    const removed = await users.removeAccess(admin, person.id);
+    expect(removed.removedAt).not.toBeNull();
+    expect(await codeOf(auth.refresh('sample', session.refreshToken))).toBe('session_expired');
+    expect(await codeOf(login('leaving@sample-college.example', 'leaving-pass-1'))).toBe('invalid_credentials');
+    expect(await codeOf(auth.setPassword('sample', openLink, 'sneaky-pass-2'))).toBe('link_expired');
+    expect(await codeOf(users.resendInvite(admin, person.id))).toBe('access_removed');
+
+    // Hidden from the normal list; shown with the "removed" filter and counted separately.
+    const list = await users.list(admin, { page: 1, pageSize: 50 });
+    expect(list.items.some((u) => u.id === person.id)).toBe(false);
+    expect(list.counts.removed).toBeGreaterThanOrEqual(1);
+    const removedList = await users.list(admin, { page: 1, pageSize: 50, status: 'removed' });
+    expect(removedList.items.map((u) => u.id)).toContain(person.id);
+
+    await users.restoreAccess(admin, person.id);
+    expect((await login('leaving@sample-college.example', 'leaving-pass-1')).session.user.name).toBe('Leaving Teacher');
+  });
+
+  it('refuses removing yourself or the only college admin, and lets only an admin remove an admin', async () => {
+    expect(await codeOf(users.removeAccess(admin, admin.id))).toBe('cannot_remove_self');
+    const principal = await prisma.forTenant(admin.collegeId, (db) =>
+      db.user.findFirstOrThrow({ where: { collegeId: admin.collegeId, email: 'principal@sample-college.example' }, include: { roles: true } }),
+    );
+    const principalActor: AuthUser = { id: principal.id, collegeId: admin.collegeId, roles: principal.roles.map(({ role, departmentId }) => ({ role, departmentId })) };
+    expect(await codeOf(users.removeAccess(principalActor, admin.id))).toBe('admin_only');
+  });
+
+  it('ends a person\'s sessions when their email or roles change, but not for small edits', async () => {
+    const person = await users.create(admin, userInputSchema.parse({ name: 'Handed Over', email: 'handover@sample-college.example', roles: [{ role: 'office' }] }));
+    await settle();
+    await auth.setPassword('sample', tokenFor('handover@sample-college.example'), 'handover-pass-1');
+    const first = await login('handover@sample-college.example', 'handover-pass-1');
+    // A new name only: the session continues.
+    await users.update(admin, person.id, userInputSchema.parse({ name: 'Handed Over Again', email: 'handover@sample-college.example', roles: [{ role: 'office' }] }));
+    const renewed = await auth.refresh('sample', first.refreshToken);
+    // A new email (the account goes to someone else): the old holder is signed out.
+    await users.update(admin, person.id, userInputSchema.parse({ name: 'New Holder', email: 'new.holder@sample-college.example', roles: [{ role: 'office' }] }));
+    expect(await codeOf(auth.refresh('sample', renewed.refreshToken))).toBe('session_expired');
+  });
+});

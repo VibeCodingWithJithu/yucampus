@@ -163,7 +163,7 @@ export class SsoService {
 
       const code = base64url(randomBytes(32));
       const found = await this.prisma.forTenant(college.id, async (db) => {
-        const user = await db.user.findFirst({ where: { collegeId: college.id, email }, select: { id: true } });
+        const user = await db.user.findFirst({ where: { collegeId: college.id, email, removedAt: null }, select: { id: true } });
         if (!user) return false;
         await db.ssoHandoff.create({
           data: { collegeId: college.id, userId: user.id, provider, codeHash: hashHandoff(code), expiresAt: new Date(Date.now() + HANDOFF_SECONDS * 1000) },

@@ -20,3 +20,12 @@ allowBuilds:
   '@scarf/scarf': false
   # Optional native speed-up for the job queue; the plain JavaScript version is used without it.
   msgpackr-extract: false
+
+# Patched versions of transitive packages with known advisories (security review 2026-12-08, pnpm audit).
+overrides:
+  'body-parser@>=2.0.0 <2.4.0': ^2.4.0
+  'multer@>=2.0.0 <2.5.0': ^2.5.0
+  'qs@>=6.7.0 <=6.16.0': ^6.16.1
+  'fast-uri@>=3.0.0 <3.1.9': ^3.1.9
+  'effect@<=3.22.0': ^3.22.1
+  'unzipper@<=0.12.3': ^0.12.4

@@ -35,6 +35,7 @@ const USER_SELECT = {
   mobile: true,
   status: true,
   lastLoginAt: true,
+  removedAt: true,
   roles: {
     select: { role: true, departmentId: true, department: { select: { code: true } } },
     orderBy: { role: 'asc' },
@@ -43,9 +44,10 @@ const USER_SELECT = {
 
 type UserRow = Prisma.UserGetPayload<{ select: typeof USER_SELECT }>;
 
-const toView = ({ roles, lastLoginAt, ...user }: UserRow): UserView => ({
+const toView = ({ roles, lastLoginAt, removedAt, ...user }: UserRow): UserView => ({
   ...user,
   lastLoginAt: lastLoginAt?.toISOString() ?? null,
+  removedAt: removedAt?.toISOString() ?? null,
   roles: roles.map(({ role, departmentId, department }) => ({ role, departmentId, departmentCode: department?.code ?? null })),
 });
 
@@ -90,7 +92,7 @@ export class UsersService {
     const where: Prisma.UserWhereInput = {
       collegeId,
       AND: [this.visible(scope)],
-      ...(query.status ? { status: query.status } : {}),
+      ...(query.status === 'removed' ? { removedAt: { not: null } } : { removedAt: null, ...(query.status ? { status: query.status } : {}) }),
       ...(query.role || query.departmentId
         ? { roles: { some: { ...(query.role ? { role: query.role } : {}), ...(query.departmentId ? { departmentId: query.departmentId } : {}) } } }
         : {}),
@@ -116,9 +118,10 @@ export class UsersService {
           take: query.pageSize,
         }),
         db.user.count({ where }),
-        db.user.groupBy({ by: ['status'], where: { collegeId, ...this.visible(scope) }, _count: { _all: true } }),
+        db.user.groupBy({ by: ['status'], where: { collegeId, removedAt: null, ...this.visible(scope) }, _count: { _all: true } }),
       ]);
-      const counts: UserCounts = { total: 0, active: 0, invited: 0, not_joined: 0 };
+      const removed = await db.user.count({ where: { collegeId, removedAt: { not: null }, ...this.visible(scope) } });
+      const counts: UserCounts = { total: 0, active: 0, invited: 0, not_joined: 0, removed };
       for (const group of byStatus) {
         counts[group.status] = group._count._all;
         counts.total += group._count._all;
@@ -194,6 +197,11 @@ export class UsersService {
             roles: { create: input.roles.map((assignment) => ({ collegeId: actor.collegeId, ...assignment })) },
           },
         });
+        // An account handed to someone else must not stay open for the previous holder (security review 2026-12-08).
+        const sameRoles = (a: readonly { role: string; departmentId: string | null }[], b: readonly { role: string; departmentId: string | null }[]) =>
+          JSON.stringify(a.map((r) => `${r.role}:${r.departmentId}`).sort()) === JSON.stringify(b.map((r) => `${r.role}:${r.departmentId}`).sort());
+        const changedWho = (before.email ?? null) !== (input.email ?? null) || (before.mobile ?? null) !== (input.mobile ?? null) || !sameRoles(before.roles, input.roles);
+        if (changedWho && id !== actor.id) await db.refreshToken.deleteMany({ where: { collegeId: actor.collegeId, userId: id } });
         await audit(db, actor, 'user', id, 'update', { before: toView(before), after: input });
       });
     } catch (error) {
@@ -306,10 +314,54 @@ export class UsersService {
   /** Emails the invite again (a new link; the old one stops working). Only for people who have not signed in yet. */
   async resendInvite(actor: AuthUser, id: string): Promise<{ sent: true }> {
     const person = await this.get(actor, id);
+    if (person.removedAt) throw apiError(409, 'access_removed', 'This person\'s access was removed. Restore it first.');
     if (person.status === 'active') throw apiError(409, 'already_active', 'This person has already signed in.');
     if (!person.email) throw apiError(422, 'no_email', 'Add an email address first. People without one sign in with a mobile code.');
     await this.links.invite(actor.collegeId, [id]);
     return { sent: true };
+  }
+
+  /**
+   * Takes a person's access away (decided 2026-12-08): no sign-in by any method, every session and unused password
+   * link ends now. Their uploads, approvals and history stay. Same rights as editing them.
+   */
+  async removeAccess(actor: AuthUser, id: string): Promise<UserView> {
+    const scope = await this.scopeOf(actor);
+    await this.prisma.forTenant(actor.collegeId, async (db) => {
+      const person = await db.user.findFirst({ where: { id, collegeId: actor.collegeId, ...this.visible(scope) }, select: USER_SELECT });
+      if (!person) throw notFound('person');
+      this.checkScope(scope, person.roles);
+      if (id === actor.id) throw apiError(409, 'cannot_remove_self', 'You cannot remove your own access. Ask another admin.');
+      if (person.removedAt) return;
+      const isAdmin = person.roles.some((r) => r.role === 'college_admin');
+      if (isAdmin && !this.canGrantAdmin(actor)) throw adminOnly();
+      if (isAdmin) {
+        const otherAdmins = await db.user.count({
+          where: { collegeId: actor.collegeId, id: { not: id }, removedAt: null, roles: { some: { role: 'college_admin' } } },
+        });
+        if (otherAdmins === 0) throw apiError(409, 'last_admin', 'This is the only college admin. Make someone else an admin first.');
+      }
+      await db.user.update({ where: { id }, data: { removedAt: new Date() } });
+      await db.refreshToken.deleteMany({ where: { collegeId: actor.collegeId, userId: id } });
+      await db.passwordLink.deleteMany({ where: { collegeId: actor.collegeId, userId: id, usedAt: null } });
+      await audit(db, actor, 'user', id, 'remove_access', { before: toView(person) });
+    });
+    return this.get(actor, id);
+  }
+
+  /** Gives a removed person their access back. They sign in again as before. */
+  async restoreAccess(actor: AuthUser, id: string): Promise<UserView> {
+    const scope = await this.scopeOf(actor);
+    await this.prisma.forTenant(actor.collegeId, async (db) => {
+      const person = await db.user.findFirst({ where: { id, collegeId: actor.collegeId, ...this.visible(scope) }, select: USER_SELECT });
+      if (!person) throw notFound('person');
+      this.checkScope(scope, person.roles);
+      if (person.roles.some((r) => r.role === 'college_admin') && !this.canGrantAdmin(actor)) throw adminOnly();
+      if (!person.removedAt) return;
+      await db.user.update({ where: { id }, data: { removedAt: null, failedLogins: 0, lockedUntil: null } });
+      await audit(db, actor, 'user', id, 'restore_access', { before: toView(person) });
+    });
+    return this.get(actor, id);
   }
 
   private canGrantAdmin(actor: AuthUser): boolean {

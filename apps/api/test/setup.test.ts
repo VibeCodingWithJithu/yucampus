@@ -114,8 +114,9 @@ describe('route permissions', () => {
         checked++;
       }
     }
-    // 16 from slice 2, plus adding a cycle, setting a program's framework, resending an invite and the SSO settings.
-    expect(checked).toBe(20);
+    // 16 from slice 2, plus adding a cycle, setting a program's framework, resending an invite and the SSO settings,
+    // and removing and restoring a person's access (2026-12-08).
+    expect(checked).toBe(22);
   });
 
   it('keeps the people list to the users section', () => {

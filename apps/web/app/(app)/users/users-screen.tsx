@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ROLE_LABELS, type Page, type Role, type UserCounts, type UserStatus, type UserView } from '@yucampus/types';
 import { Button, Card, Notice, StatusPill, type StatusTone, Table, Td, Th, cn } from '@yucampus/ui';
 import { useDeferredValue, useState } from 'react';
@@ -37,13 +37,22 @@ export function UsersScreen() {
   const resend = useMutation({
     mutationFn: (user: UserView) => api(`/users/${user.id}/invite`, { method: 'POST' }).then(() => user),
   });
+  // "Remove access" (decided 2026-12-08): the person can no longer sign in; their history stays. Reversible.
+  const queryClient = useQueryClient();
+  const [showRemoved, setShowRemoved] = useState(false);
+  const access = useMutation({
+    mutationFn: ({ user, remove }: { user: UserView; remove: boolean }) =>
+      api<UserView>(`/users/${user.id}/${remove ? 'remove' : 'restore'}`, { method: 'POST' }).then((after) => ({ after, remove })),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['users'] }),
+  });
 
   const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
   if (role !== 'all') params.set('role', role);
   if (deferredSearch) params.set('search', deferredSearch);
+  if (showRemoved) params.set('status', 'removed');
 
   const users = useQuery({
-    queryKey: ['users', { page, role, search: deferredSearch }],
+    queryKey: ['users', { page, role, search: deferredSearch, showRemoved }],
     queryFn: () => api<Page<UserView> & { counts: UserCounts }>(`/users?${params}`),
     placeholderData: keepPreviousData,
     enabled: managesPeople,
@@ -125,6 +134,20 @@ export function UsersScreen() {
                   {FILTER_LABEL(filter)}
                 </button>
               ))}
+              <button
+                type="button"
+                aria-pressed={showRemoved}
+                onClick={() => {
+                  setShowRemoved((value) => !value);
+                  setPage(1);
+                }}
+                className={cn(
+                  'h-11 cursor-pointer rounded-full border px-4 text-[13px] font-semibold',
+                  showRemoved ? 'border-ink bg-ink text-white' : 'border-border bg-surface text-secondary hover:bg-bg',
+                )}
+              >
+                Removed{counts ? ` (${counts.removed})` : ''}
+              </button>
             </div>
 
             {users.isError ? <Notice tone="error">{errorMessage(users.error)}</Notice> : null}
@@ -132,10 +155,20 @@ export function UsersScreen() {
               <Notice tone="success">Sent a new invite to {resend.data.name}. Their earlier link no longer works.</Notice>
             ) : null}
             {resend.isError ? <Notice tone="error">{errorMessage(resend.error)}</Notice> : null}
+            {access.isSuccess ? (
+              <Notice tone="success">
+                {access.data.remove
+                  ? `Removed access for ${access.data.after.name}. They are signed out everywhere and cannot sign in. Their uploads and history stay.`
+                  : `Restored access for ${access.data.after.name}. They can sign in again.`}
+              </Notice>
+            ) : null}
+            {access.isError ? <Notice tone="error">{errorMessage(access.error)}</Notice> : null}
             {users.isPending ? <p className="text-sm text-muted">Loading people…</p> : null}
             {users.data && users.data.items.length === 0 ? (
               <p className="py-6 text-center text-sm text-secondary">
-                {deferredSearch || role !== 'all'
+                {showRemoved
+                  ? 'Nobody has had their access removed.'
+                  : deferredSearch || role !== 'all'
                   ? 'Nobody matches. Try another search or role.'
                   : 'No people yet. Add someone or import from Excel.'}
               </p>
@@ -180,17 +213,44 @@ export function UsersScreen() {
                         ) || <span className="whitespace-nowrap">College-wide</span>}
                       </Td>
                       <Td>
-                        <StatusPill tone={STATUS[user.status].tone}>{STATUS[user.status].label}</StatusPill>
+                        {user.removedAt ? (
+                          <StatusPill tone="neutral">Access removed</StatusPill>
+                        ) : (
+                          <StatusPill tone={STATUS[user.status].tone}>{STATUS[user.status].label}</StatusPill>
+                        )}
                       </Td>
                       <Td className="text-right whitespace-nowrap">
-                        {user.status !== 'active' && user.email ? (
-                          <Button variant="ghost" disabled={resend.isPending} onClick={() => resend.mutate(user)}>
-                            Send invite again<span className="sr-only"> to {user.name}</span>
+                        {user.removedAt ? (
+                          <Button variant="ghost" disabled={access.isPending} onClick={() => access.mutate({ user, remove: false })}>
+                            Restore access<span className="sr-only"> for {user.name}</span>
                           </Button>
-                        ) : null}
-                        <Button variant="ghost" onClick={() => setEditing(user)}>
-                          Edit<span className="sr-only"> {user.name}</span>
-                        </Button>
+                        ) : (
+                          <>
+                            {user.status !== 'active' && user.email ? (
+                              <Button variant="ghost" disabled={resend.isPending} onClick={() => resend.mutate(user)}>
+                                Send invite again<span className="sr-only"> to {user.name}</span>
+                              </Button>
+                            ) : null}
+                            <Button variant="ghost" onClick={() => setEditing(user)}>
+                              Edit<span className="sr-only"> {user.name}</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              className="text-red"
+                              disabled={access.isPending}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Remove access for ${user.name}? They will be signed out everywhere and cannot sign in. Their uploads and history stay, and you can restore access later.`,
+                                  )
+                                )
+                                  access.mutate({ user, remove: true });
+                              }}
+                            >
+                              Remove access<span className="sr-only"> for {user.name}</span>
+                            </Button>
+                          </>
+                        )}
                       </Td>
                     </tr>
                   ))}

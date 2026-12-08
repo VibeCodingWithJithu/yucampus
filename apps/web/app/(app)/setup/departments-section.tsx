@@ -215,7 +215,7 @@ function EditDepartmentForm({ department, onDone }: { department: DepartmentView
   // The current head stays selectable even if they are not (or no longer) faculty in this department.
   const candidates = [...(people.data?.items ?? [])];
   if (department.hod && !candidates.some((person) => person.id === department.hod!.id)) {
-    candidates.unshift({ ...department.hod, email: null, mobile: null, status: 'active', roles: [], lastLoginAt: null });
+    candidates.unshift({ ...department.hod, email: null, mobile: null, status: 'active', roles: [], lastLoginAt: null, removedAt: null });
   }
 
   return (
