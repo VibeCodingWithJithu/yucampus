@@ -280,6 +280,8 @@ model RefreshToken {
   expiresAt DateTime  @map("expires_at") @db.Timestamptz
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  /// "Keep me signed in": a 30-day cookie. Otherwise a browser-session cookie, ended by the server after 12 hours.
+  persistent Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

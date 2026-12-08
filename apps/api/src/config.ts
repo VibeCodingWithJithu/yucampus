@@ -46,6 +46,8 @@ export class AppConfig {
 
   accessTokenSeconds = 15 * 60;
   refreshTokenDays = 30;
+  /** A sign-in without "Keep me signed in" ends this long after signing in, even if the browser keeps its cookie. */
+  sessionOnlyHours = 12;
   /** Two tabs can refresh at the same moment; a just-replaced token is still accepted for this long. */
   refreshReuseGraceSeconds = 20;
 

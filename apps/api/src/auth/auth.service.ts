@@ -14,6 +14,8 @@ import { type AuthUser, TokensService } from './tokens.service.js';
 export interface StartedSession {
   session: SessionResponse;
   refreshToken: string;
+  /** true: "Keep me signed in" (a cookie that outlives the browser). false: ends when the browser closes. */
+  persistent: boolean;
 }
 
 const SUBDOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -68,7 +70,7 @@ export class AuthService {
     return { sent: true, expiresIn: this.config.otpSeconds };
   }
 
-  async verifyOtp(subdomain: string | undefined, mobile: string, code: string): Promise<StartedSession> {
+  async verifyOtp(subdomain: string | undefined, mobile: string, code: string, remember = false): Promise<StartedSession> {
     const collegeId = await this.collegeIdFor(subdomain);
     const now = new Date();
 
@@ -85,14 +87,14 @@ export class AuthService {
       }
       await db.otpCode.update({ where: { id: otp.id }, data: { consumedAt: now } });
       const user = await db.user.findFirst({ where: { collegeId, mobile }, select: { id: true } });
-      return user ? this.startSession(db, collegeId, user.id, 'otp') : null;
+      return user ? this.startSession(db, collegeId, user.id, 'otp', remember) : null;
     });
 
     if (!started) throw wrongOtp();
     return started;
   }
 
-  async loginWithPassword(subdomain: string | undefined, email: string, password: string): Promise<StartedSession> {
+  async loginWithPassword(subdomain: string | undefined, email: string, password: string, remember = false): Promise<StartedSession> {
     const collegeId = await this.collegeIdFor(subdomain);
 
     const user = await this.prisma.forTenant(collegeId, (db) =>
@@ -124,7 +126,7 @@ export class AuthService {
       throw lock ? this.locked() : wrongPassword();
     }
 
-    return this.prisma.forTenant(collegeId, (db) => this.startSession(db, collegeId, user.id, 'password'));
+    return this.prisma.forTenant(collegeId, (db) => this.startSession(db, collegeId, user.id, 'password', remember));
   }
 
   /** Always answers the same way, so the form never reveals who has an account. The email goes out in the background. */
@@ -198,7 +200,8 @@ export class AuthService {
       } else {
         await db.refreshToken.update({ where: { id: row.id }, data: { revokedAt: now } });
       }
-      return this.issueTokens(db, collegeId, row.userId);
+      // Rotation keeps the kind of session; a session-only one keeps its end time, so refreshing cannot stretch it.
+      return this.issueTokens(db, collegeId, row.userId, row.persistent, row.persistent ? undefined : row.expiresAt);
     });
 
     if (!started) throw signedOut();
@@ -248,6 +251,7 @@ export class AuthService {
     collegeId: string,
     userId: string,
     method: 'otp' | 'password' | 'google' | 'microsoft',
+    persistent = false,
   ): Promise<StartedSession> {
     // Signing in for the first time is what turns an invited person into an active one.
     await db.user.update({
@@ -255,14 +259,20 @@ export class AuthService {
       data: { status: 'active', lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null },
     });
     await db.auditLog.create({
-      data: { collegeId, userId, entity: 'user', entityId: userId, action: 'sign_in', after: { method } },
+      data: { collegeId, userId, entity: 'user', entityId: userId, action: 'sign_in', after: { method, keepSignedIn: persistent } },
     });
-    const started = await this.issueTokens(db, collegeId, userId);
+    const started = await this.issueTokens(db, collegeId, userId, persistent);
     if (!started) throw signedOut();
     return started;
   }
 
-  private async issueTokens(db: TenantClient, collegeId: string, userId: string): Promise<StartedSession | null> {
+  private async issueTokens(
+    db: TenantClient,
+    collegeId: string,
+    userId: string,
+    persistent: boolean,
+    endsAt?: Date,
+  ): Promise<StartedSession | null> {
     const user = await this.loadUser(db, collegeId, userId);
     if (!user) return null;
 
@@ -272,13 +282,16 @@ export class AuthService {
         collegeId,
         userId,
         tokenHash: refresh.hash,
-        expiresAt: new Date(Date.now() + this.config.refreshTokenDays * 24 * 60 * 60 * 1000),
+        persistent,
+        expiresAt:
+          endsAt ?? new Date(Date.now() + (persistent ? this.config.refreshTokenDays * 24 : this.config.sessionOnlyHours) * 60 * 60 * 1000),
       },
     });
     const accessToken = await this.tokens.signAccessToken({ id: userId, collegeId, roles: user.roles });
     return {
       session: { accessToken, expiresIn: this.config.accessTokenSeconds, user },
       refreshToken: refresh.token,
+      persistent,
     };
   }
 

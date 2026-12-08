@@ -19,6 +19,9 @@ import { MemoryStorage } from './memory-storage.js';
 import { notificationsFor } from './notifications-for.js';
 import { InProcessJobs } from '../src/jobs/jobs.js';
 
+/** Due dates must be today or later, so tests use a date relative to today. */
+const inTwoWeeks = () => new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+
 const PDF = new TextEncoder().encode('%PDF-1.4\n% dashboard evidence\n');
 
 let database: Database;
@@ -141,7 +144,7 @@ describe('Principal dashboard', () => {
     const first = await upload(faculty, 'FDP certificate', { metricId: metric.id, documentKey: metric.documentKey });
     await upload(faculty, 'Seminar report');
     await upload(office, 'Library stock register');
-    await tasks.create(iqac, taskInputSchema.parse({ title: 'CSE newsletter', assignee: { kind: 'department', id: first.department!.id }, dueDate: '2026-12-01' }));
+    await tasks.create(iqac, taskInputSchema.parse({ title: 'CSE newsletter', assignee: { kind: 'department', id: first.department!.id }, dueDate: inTwoWeeks() }));
 
     const view = await dashboard.view(principal);
     expect(view.evidence).toEqual({ uploaded: 3, thisWeek: 3, approved: 0 });

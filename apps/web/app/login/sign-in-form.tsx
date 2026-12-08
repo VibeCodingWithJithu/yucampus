@@ -3,11 +3,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import type { CollegeAddressStatus, SessionResponse, SignInMethods } from '@yucampus/types';
-import { Button, Field, cn } from '@yucampus/ui';
+import { Button, Checkbox, Field, cn } from '@yucampus/ui';
 import { passwordLoginSchema, requestOtpSchema, verifyOtpSchema } from '@yucampus/validation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/components/auth-provider';
 import { api, errorMessage } from '@/lib/api';
@@ -82,6 +82,19 @@ export function SignInForm() {
   );
 }
 
+/**
+ * Off by default, so closing the browser signs the person out (decided 2026-12-08). Ticked: 30 days on this device.
+ */
+function KeepSignedIn(props: ComponentProps<'input'>) {
+  return (
+    <Checkbox
+      label="Keep me signed in on this device"
+      description="For your own phone or laptop. Leave it off on shared or lab computers."
+      {...props}
+    />
+  );
+}
+
 function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
@@ -142,7 +155,7 @@ function OtpStep({ mobile, onChangeNumber }: { mobile: string; onChangeNumber: (
   const [wait, setWait] = useState(RESEND_AFTER_SECONDS);
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(verifyOtpSchema),
-    defaultValues: { mobile, otp: '' },
+    defaultValues: { mobile, otp: '', remember: false },
   });
 
   useEffect(() => {
@@ -188,6 +201,7 @@ function OtpStep({ mobile, onChangeNumber }: { mobile: string; onChangeNumber: (
         error={formState.errors.otp?.message}
         {...register('otp')}
       />
+      <KeepSignedIn {...register('remember')} />
       <FormError message={error} />
       {notice ? (
         <p role="status" className="text-sm text-teal-strong">
@@ -212,7 +226,7 @@ function OtpStep({ mobile, onChangeNumber }: { mobile: string; onChangeNumber: (
 function EmailSignIn() {
   const { signIn } = useAuth();
   const [error, setError] = useState<string | null>(null);
-  const { register, handleSubmit, formState } = useForm({ resolver: zodResolver(passwordLoginSchema) });
+  const { register, handleSubmit, formState } = useForm({ resolver: zodResolver(passwordLoginSchema), defaultValues: { email: '', password: '', remember: false } });
 
   const submit = handleSubmit(async (values) => {
     setError(null);
@@ -240,6 +254,7 @@ function EmailSignIn() {
         error={formState.errors.password?.message}
         {...register('password')}
       />
+      <KeepSignedIn {...register('remember')} />
       <FormError message={error} />
       <Button type="submit" size="lg" disabled={formState.isSubmitting}>
         {formState.isSubmitting ? 'Signing in…' : 'Sign in'}

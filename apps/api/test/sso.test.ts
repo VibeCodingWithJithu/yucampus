@@ -166,7 +166,7 @@ describe('Signing in', () => {
     expect(started.session.user.email).toBe('admin@sample-college.example');
     expect(await codeOf(auth.finishSso('sample', code))).toBe('sso_expired');
     const log = await prisma.forTenant(admin.collegeId, (db) => db.auditLog.findFirstOrThrow({ where: { collegeId: admin.collegeId, action: 'sign_in' }, orderBy: { at: 'desc' } }));
-    expect(log.after).toEqual({ method: 'google' });
+    expect(log.after).toEqual({ method: 'google', keepSignedIn: false });
   });
 
   it('refuses someone the college has not added, or an email on another domain', async () => {

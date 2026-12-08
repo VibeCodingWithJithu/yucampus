@@ -233,6 +233,44 @@ describe('sessions', () => {
     expect(await codeOf(auth.refresh('sample', undefined))).toBe('session_expired');
   });
 
+  // Decided 2026-12-08: closing the browser signs out unless "Keep me signed in" was ticked.
+  const rowOf = (collegeId: string, token: string) =>
+    prisma.forTenant(collegeId, (db) => db.refreshToken.findUniqueOrThrow({ where: { tokenHash: tokens.hashRefreshToken(token) } }));
+  const hoursLeft = (date: Date) => (date.getTime() - Date.now()) / 3_600_000;
+
+  it('by default ends the session when the browser closes, and on the server after 12 hours', async () => {
+    const first = await signIn();
+    expect(first.persistent).toBe(false);
+    const row = await rowOf(first.session.user.college.id, first.refreshToken);
+    expect(row.persistent).toBe(false);
+    expect(hoursLeft(row.expiresAt)).toBeGreaterThan(11.9);
+    expect(hoursLeft(row.expiresAt)).toBeLessThanOrEqual(12);
+    // Refreshing keeps the same end time, so a restored browser cookie cannot stretch the session.
+    const second = await auth.refresh('sample', first.refreshToken);
+    expect(second.persistent).toBe(false);
+    expect((await rowOf(first.session.user.college.id, second.refreshToken)).expiresAt.getTime()).toBe(row.expiresAt.getTime());
+  });
+
+  it('keeps a "Keep me signed in" session for 30 days, also after refreshing', async () => {
+    const first = await auth.loginWithPassword('sample', 'principal@sample-college.example', SAMPLE_PASSWORD, true);
+    expect(first.persistent).toBe(true);
+    const row = await rowOf(first.session.user.college.id, first.refreshToken);
+    expect(row.persistent).toBe(true);
+    expect(hoursLeft(row.expiresAt) / 24).toBeGreaterThan(29.9);
+    const second = await auth.refresh('sample', first.refreshToken);
+    expect(second.persistent).toBe(true);
+    expect((await rowOf(first.session.user.college.id, second.refreshToken)).persistent).toBe(true);
+  });
+
+  it('refuses a session-only refresh token after its 12 hours', async () => {
+    const first = await signIn();
+    const collegeId = first.session.user.college.id;
+    await prisma.forTenant(collegeId, (db) =>
+      db.refreshToken.update({ where: { tokenHash: tokens.hashRefreshToken(first.refreshToken) }, data: { expiresAt: new Date(Date.now() - 1000) } }),
+    );
+    expect(await codeOf(auth.refresh('sample', first.refreshToken))).toBe('session_expired');
+  });
+
   it('cannot refresh after signing out', async () => {
     const { refreshToken } = await signIn();
     await auth.logout('sample', refreshToken);

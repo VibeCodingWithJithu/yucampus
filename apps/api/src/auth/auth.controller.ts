@@ -70,7 +70,7 @@ export class AuthController {
     @Body(new ZodPipe(verifyOtpSchema)) body: VerifyOtpInput,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SessionResponse> {
-    return this.finish(response, await this.auth.verifyOtp(college, body.mobile, body.otp));
+    return this.finish(response, await this.auth.verifyOtp(college, body.mobile, body.otp, body.remember));
   }
 
   @Public()
@@ -84,7 +84,7 @@ export class AuthController {
     @Body(new ZodPipe(passwordLoginSchema)) body: PasswordLoginInput,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SessionResponse> {
-    return this.finish(response, await this.auth.loginWithPassword(college, body.email, body.password));
+    return this.finish(response, await this.auth.loginWithPassword(college, body.email, body.password, body.remember));
   }
 
   @Public()
@@ -240,7 +240,8 @@ export class AuthController {
       secure: this.config.isProduction,
       sameSite: 'lax',
       path: COOKIE_PATH,
-      maxAge: this.config.refreshTokenDays * 24 * 60 * 60 * 1000,
+      // No expiry date unless "Keep me signed in": the browser drops the cookie when it closes (decided 2026-12-08).
+      ...(started.persistent ? { maxAge: this.config.refreshTokenDays * 24 * 60 * 60 * 1000 } : {}),
     });
     return started.session;
   }

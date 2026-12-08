@@ -14,11 +14,15 @@ export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
 export const verifyOtpSchema = z.object({
   mobile: mobileSchema,
   otp: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+  /** "Keep me signed in on this device": 30 days instead of until the browser closes. */
+  remember: z.boolean().default(false),
 });
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
 
 export const passwordLoginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Enter your password'),
+  /** "Keep me signed in on this device": 30 days instead of until the browser closes. */
+  remember: z.boolean().default(false),
 });
 export type PasswordLoginInput = z.infer<typeof passwordLoginSchema>;

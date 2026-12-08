@@ -22,6 +22,9 @@ import { TasksService } from '../src/tasks/tasks.service.js';
 import { MemoryStorage } from './memory-storage.js';
 import { notificationsFor } from './notifications-for.js';
 
+/** Due dates must be today or later, so tests use a date relative to today. */
+const inTwoWeeks = () => new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+
 const PDF = new TextEncoder().encode('%PDF-1.4\n% report evidence\n');
 
 let database: Database;
@@ -146,7 +149,7 @@ beforeAll(async () => {
   if (metric.secondKey) {
     await tasks.create(
       iqac,
-      taskInputSchema.parse({ title: 'Second proof please', metricId: metric.id, documentKey: metric.secondKey, assignee: { kind: 'user', id: faculty.id }, dueDate: '2026-12-01' }),
+      taskInputSchema.parse({ title: 'Second proof please', metricId: metric.id, documentKey: metric.secondKey, assignee: { kind: 'user', id: faculty.id }, dueDate: inTwoWeeks() }),
     );
   }
 }, 120_000);
