@@ -284,7 +284,9 @@ interactive) led to these decisions:
 - **Changing someone's email, mobile or roles ends their sessions** (unless it is the person editing themself), so
   an account handed to someone else cannot be kept by the previous holder.
 - **Sign-in limit address.** The visitor's address is the right-most public address in X-Forwarded-For, which
-  Cloudflare adds; anything the visitor sends is to its left and ignored.
+  Cloudflare adds; anything the visitor sends is to its left and ignored. (Checked on live 2026-12-08: Cloudflare already
+  refuses requests that carry a visitor-sent CF-Connecting-IP, error 1000, so the earlier "limit can be dodged"
+  finding was a test mistake; this change keeps the limit safe without relying on that.)
 - **Public survey answers** are limited per network address and survey: 60 a minute (a class answering together
   on college Wi-Fi) and 300 a day.
 - **Sign out and session renewal refuse requests from other websites** (browser Sec-Fetch-Site: cross-site), so a
