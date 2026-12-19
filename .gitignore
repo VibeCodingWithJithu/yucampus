@@ -11,3 +11,8 @@ apps/api/src/generated
 
 # NAAC/NBA/NIRF manuals: copyrighted source documents. The extracted templates live in apps/api/rules.
 documents/
+
+# QA screenshots are large; keep them on the laptop only.
+qa-reports/screens/
+# Download of the QA agent package (already copied into .claude/).
+yucampus-qa-agent/
