@@ -109,13 +109,16 @@ export class NbaService {
         ? (await db.course.findMany({ where: { collegeId: actor.collegeId, teacherId: actor.id }, select: { programId: true } })).map((c) => c.programId)
         : [];
       const rows = await db.program.findMany({
-        where: {
-          collegeId: actor.collegeId,
-          OR: [
-            ...(access.read.college ? [{}] : access.read.departments.length ? [{ departmentId: { in: access.read.departments } }] : []),
-            ...(taught.length ? [{ id: { in: taught } }] : []),
-          ],
-        },
+        // College-wide readers see every programme. (An empty {} inside OR matches nothing in Prisma 7: QA 2026-12-19.)
+        where: access.read.college
+          ? { collegeId: actor.collegeId }
+          : {
+              collegeId: actor.collegeId,
+              OR: [
+                ...(access.read.departments.length ? [{ departmentId: { in: access.read.departments } }] : []),
+                ...(taught.length ? [{ id: { in: taught } }] : []),
+              ],
+            },
         include: {
           department: { select: { code: true } },
           frameworks: { where: { active: true, framework: { body: 'NBA' } }, include: { framework: { select: { name: true } } } },

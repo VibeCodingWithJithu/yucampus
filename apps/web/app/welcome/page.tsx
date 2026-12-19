@@ -35,7 +35,7 @@ const BEFORE = [
 
 const AFTER = [
   'Every document in one searchable, organised place',
-  'Data sheets and reports in the official order and formats',
+  'Data sheets and reports in the order of the current formats',
   'Data entered once and reused across every framework',
   'Live readiness tracking shows gaps months early',
   'Formats updated by our team when rules change',
@@ -72,7 +72,7 @@ const FEATURES: { title: string; text: string }[] = [
   },
   {
     title: 'Reports and export',
-    text: 'Excel data sheets in portal order, Word and PDF reports, and ZIP evidence packs.',
+    text: 'Excel data sheets in the order of the current formats, Word and PDF reports, and ZIP evidence packs.',
   },
 ];
 
@@ -82,14 +82,14 @@ const STEPS = [
   { title: 'Set up once', text: 'Your departments, programmes, academic years and people.' },
   { title: 'Collect all year', text: 'Faculty and staff upload evidence from a phone or computer and fill registers as things happen.' },
   { title: 'Review and track', text: 'IQAC approves evidence and watches readiness by criterion and department.' },
-  { title: 'Export and submit', text: 'Fix the flagged gaps, then download portal-ready data sheets, reports and evidence packs.' },
+  { title: 'Export and submit', text: 'Fix the flagged gaps, then download data sheets, reports and evidence packs to check with your IQAC and submit.' },
 ];
 
 type Shot = { src: string; title: string; caption: string; width: number; height: number };
 const SCREENS: Shot[] = [
   { src: '/welcome/evidence-library.webp', title: 'Evidence library', caption: 'Every document searchable by year, criterion and department.', width: 946, height: 585 },
   { src: '/welcome/co-po-mapping.webp', title: 'NBA mapping', caption: 'CO–PO grid with attainment calculated automatically.', width: 949, height: 629 },
-  { src: '/welcome/reports.webp', title: 'Reports and export', caption: 'Pick SSR, AQAR, SAR, NIRF or AISHE, fix flagged gaps, and download portal-ready files.', width: 1944, height: 655 },
+  { src: '/welcome/reports.webp', title: 'Reports and export', caption: 'Pick SSR, AQAR, SAR, NIRF or AISHE, fix flagged gaps, and download files ready for your IQAC to check.', width: 1944, height: 655 },
   { src: '/welcome/nirf-readiness.webp', title: 'NIRF readiness', caption: 'Parameter progress and cross-portal consistency checks.', width: 949, height: 585 },
   { src: '/welcome/tasks.webp', title: 'Tasks', caption: 'Templates, deadlines and an approval board.', width: 946, height: 583 },
 ];
@@ -98,7 +98,7 @@ const YEAR = [
   { when: 'Jul', title: 'Set up the year', text: 'Departments, users and task templates carry forward.', tone: 'edge' },
   { when: 'Monthly', title: 'Collect as you go', text: 'Departments upload evidence; reminders do the chasing.', tone: 'soft' },
   { when: 'Oct', title: 'Internal audit', text: 'Use the live readiness view instead of a paper checklist.', tone: 'soft' },
-  { when: 'Dec', title: 'AQAR', text: 'Fix flagged gaps, then export in the official format.', tone: 'report' },
+  { when: 'Dec', title: 'AQAR', text: 'Fix flagged gaps, then export in the current format.', tone: 'report' },
   { when: 'Jan', title: 'NIRF', text: 'Data sheets created from the same records.', tone: 'report' },
   { when: 'Mar', title: 'NBA SAR', text: 'Attainment already calculated from your mappings.', tone: 'report' },
   { when: 'Jun', title: 'Close the year', text: 'Lock it and start the next year.', tone: 'edge' },
@@ -142,7 +142,7 @@ const SUPPORT = [
 const FAQ = [
   {
     q: 'Is our data safe?',
-    a: 'It is stored on servers in India. Each person sees only what their role allows, every change is recorded in an audit log, and you can export your data at any time.',
+    a: 'It is stored on servers in India. Each person sees only what their role allows, every change is recorded in an audit log, and you can download your registers, evidence and audit log at any time.',
   },
   { q: 'Do we need an IT team?', a: 'No. YuCampus runs in a web browser on computers and phones. We handle hosting, updates and backups.' },
   {
@@ -230,7 +230,7 @@ export default function WelcomePage() {
               </h1>
               <p className="max-w-[560px] text-[17px] leading-[1.55] text-on-primary-muted sm:text-[19px]">
                 One platform for NAAC, NBA, NIRF and AISHE. Collect evidence all year, reuse data everywhere, and export
-                portal-ready reports, so the last weeks before a deadline are not a rush.
+                reports in the current formats, so the last weeks before a deadline are not a rush.
               </p>
               <ul className="flex flex-wrap gap-2" aria-label="Frameworks covered">
                 {FRAMEWORKS.map((f) => (

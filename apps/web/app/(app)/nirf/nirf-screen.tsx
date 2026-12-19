@@ -2,11 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NirfSubParameterView, NirfView } from '@yucampus/types';
+import { canOpenSection } from '@yucampus/types';
 import { Button, Card, Dialog, Field, Notice, SelectField, Table, Td, Th, cn } from '@yucampus/ui';
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { ApiError, api, apiDownload, errorMessage } from '@/lib/api';
+import { useAuth } from '@/components/auth-provider';
 import { AssigneeSelect, toAssignee } from '../tasks/task-form';
 
 const fill = (pct: number) => (pct >= 75 ? 'bg-teal' : pct >= 60 ? 'bg-primary' : 'bg-amber-fill');
@@ -20,6 +22,7 @@ function Bar({ percent, label }: { percent: number; label: string }) {
 }
 
 export function NirfScreen() {
+  const { grants } = useAuth();
   const [category, setCategory] = useState('');
   const [selected, setSelected] = useState('TLR');
   const [open, setOpen] = useState<string | null>(null);
@@ -40,7 +43,7 @@ export function NirfScreen() {
       <>
         <PageHeader breadcrumb={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'NIRF' }]} title="NIRF data readiness" />
         <Notice tone={noFramework ? 'info' : 'error'}>
-          {errorMessage(view.error)} {noFramework ? <Link href="/setup">Open Institution setup</Link> : null}
+          {errorMessage(view.error)} {noFramework ? (canOpenSection(grants, 'setup') ? <Link href="/setup">Open Institution setup</Link> : 'Ask your college admin to set this up.') : null}
         </Notice>
       </>
     );

@@ -85,6 +85,8 @@ export function reportPdf(model: ReportModel): Promise<Buffer> {
   if (!model.framework.verified) {
     write(`Not yet checked against the official manual. ${model.framework.sourceTitle}`, { font: 'Helvetica-Bold', size: 10, color: AMBER, gap: 0.8 });
   }
+  // Standard PDF fonts cannot show Indian scripts (QA 2026-12-19); the Word file keeps them.
+  write('Names in Telugu, Hindi or other Indian scripts appear correctly in the Word file of this report; this PDF shows Latin letters only.', { size: 9, color: MUTED, gap: 0.3 });
   write('Data tables (student, staff and financial figures) are not part of this file yet; they come with data registers.', {
     size: 9,
     color: MUTED,

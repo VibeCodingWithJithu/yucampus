@@ -163,6 +163,12 @@ describe('Courses', () => {
     expect(await nba.programs(office)).toEqual([]);
   });
 
+  it('lists every programme to people who read the whole college (QA 2026-12-19)', async () => {
+    const all = (await nba.programs(iqac)).map((p) => p.id);
+    expect(all).toEqual(expect.arrayContaining([cse, ece]));
+    expect(all.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('lets the teacher enter COs, the mapping and the totals, and works out attainment', async () => {
     const withOutcomes = await nba.setOutcomes(faculty, course, {
       outcomes: [

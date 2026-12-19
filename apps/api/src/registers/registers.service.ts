@@ -204,7 +204,7 @@ export class RegistersService {
           records: rows.length,
           incomplete,
           can: {
-            add: year.status !== 'locked' && this.canAdd(access, definition) && !(definition.singlePerYear && rows.length > 0),
+            add: year.status !== 'locked' && this.canAdd(access, definition) && !(definition.singlePerYear && rows.length > 0) && !this.hasOwnProfile(access, actor, definition, rows),
             import: year.status !== 'locked' && this.canImport(access) && !(definition.singlePerYear && rows.length > 0),
           },
         });
@@ -273,7 +273,7 @@ export class RegistersService {
           records: rows.length,
           incomplete,
           can: {
-            add: !locked && this.canAdd(access, definition) && !(definition.singlePerYear && rows.length > 0),
+            add: !locked && this.canAdd(access, definition) && !(definition.singlePerYear && rows.length > 0) && !this.hasOwnProfile(access, actor, definition, rows),
             import: !locked && this.canImport(access) && !(definition.singlePerYear && rows.length > 0),
           },
         }),
@@ -346,6 +346,34 @@ export class RegistersService {
     if (existing + adding > 1) throw apiError(409, 'one_per_year', `${definition.name} has one record per year. Edit the existing one.`);
   }
 
+  /** A teacher who may only keep their own profile, and already has this year's one, edits it instead of adding. */
+  private hasOwnProfile(access: Access, actor: AuthUser, definition: Definition, rows: { userId: string | null }[]): boolean {
+    const ownOnly = !access.edit.college && access.edit.departments.length === 0;
+    return Boolean(definition.onePerPersonPerYear) && ownOnly && rows.some((row) => row.userId === actor.id);
+  }
+
+  /** Registers with one record per person a year (Faculty profiles) refuse a second one for the same person. */
+  private async onePerPerson(db: TenantClient, actor: AuthUser, definition: Definition, yearId: string, userId: string | null, exceptId?: string) {
+    if (!definition.onePerPersonPerYear || !userId) return;
+    const existing = await db.registerRecord.count({
+      where: {
+        collegeId: actor.collegeId,
+        definitionId: { in: await this.versionIds(db, definition.code) },
+        academicYearId: yearId,
+        userId,
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+    });
+    if (existing === 0) return;
+    throw apiError(
+      409,
+      'one_per_person',
+      userId === actor.id
+        ? `You already have your ${definition.name} profile for this year. Edit it instead.`
+        : `That person already has a ${definition.name} profile for this year. Edit it instead.`,
+    );
+  }
+
   private async versionIds(db: TenantClient, code: string) {
     return (await db.registerDefinition.findMany({ where: { code }, select: { id: true } })).map((d) => d.id);
   }
@@ -364,6 +392,7 @@ export class RegistersService {
       const record = await this.prepare(db, actor, access, definition, input);
       await this.openYear(db, actor.collegeId, record.academicYearId);
       await this.onePerYear(db, actor.collegeId, definition, record.academicYearId, 1);
+      await this.onePerPerson(db, actor, definition, record.academicYearId, record.userId);
       const row = await db.registerRecord.create({
         data: {
           collegeId: actor.collegeId,
@@ -392,6 +421,7 @@ export class RegistersService {
       if (before.academicYear.status === 'locked') throw apiError(409, 'year_locked', `${before.academicYear.label} is locked. Records of a locked year cannot change.`);
       const definition = { ...(before.definition.definition as unknown as RegisterDefinitionInput), id: before.definitionId };
       const record = await this.prepare(db, actor, access, definition, { ...input, academicYearId: before.academicYearId });
+      await this.onePerPerson(db, actor, definition, before.academicYearId, record.userId, id);
       await db.registerRecordEvidence.deleteMany({ where: { recordId: id, collegeId: actor.collegeId } });
       await db.registerRecord.update({
         where: { id },
@@ -501,6 +531,19 @@ export class RegistersService {
           const message = error instanceof Error && 'getResponse' in error ? (error as { getResponse(): { message: string } }).getResponse().message : 'Check this row';
           problems.push({ row: at, message });
         }
+      }
+      if (definition.onePerPersonPerYear) {
+        const seen = new Set<string>();
+        for (const [index, record] of ready.entries()) {
+          if (!record.userId) continue;
+          if (seen.has(record.userId)) problems.push({ row: index + 2, message: 'This person appears twice in the sheet; keep one profile per person.' });
+          seen.add(record.userId);
+        }
+        const taken = await db.registerRecord.findMany({
+          where: { collegeId, definitionId: { in: await this.versionIds(db, definition.code) }, academicYearId: input.academicYearId, userId: { in: [...seen] } },
+          select: { userId: true },
+        });
+        if (taken.length) problems.push({ row: 2, message: `${taken.length} of these people already have a profile this year. Edit those instead of importing them again.` });
       }
       if (definition.singlePerYear && input.rows.length > 1) {
         problems.push({ row: 3, message: `${definition.name} has one record per year; the sheet has ${input.rows.length} rows.` });

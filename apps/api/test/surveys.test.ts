@@ -146,6 +146,8 @@ describe('Course exit survey → NBA indirect attainment', () => {
     ]);
     expect(await codeOf(surveys.create(faculty, { templateCode: 'student_satisfaction', title: 'Mine', academicYearId: year }))).toBe('forbidden');
     expect(await codeOf(surveys.create(office, { templateCode: 'course_exit', title: 'Office', academicYearId: year, courseId }))).toBe('forbidden');
+    // Office staff neither manage surveys nor run courses: the list is refused, not shown empty (QA 2026-12-19).
+    expect(await codeOf(surveys.list(office))).toBe('forbidden');
     expect((await surveys.list(faculty)).map((s) => s.id)).toEqual([surveyId]);
     expect((await surveys.list(coordinator)).map((s) => s.id)).toEqual([surveyId]);
   });

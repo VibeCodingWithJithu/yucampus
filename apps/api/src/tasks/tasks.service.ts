@@ -36,6 +36,8 @@ type TaskRow = Prisma.TaskGetPayload<{ include: { metric: { include: { criterion
 type AssignScope = { college: true } | { college: false; departments: string[] };
 
 const DAY = 24 * 60 * 60 * 1000;
+/** The board shows at most this many tasks; it says how many more there are. */
+const BOARD_LIMIT = 500;
 const addDays = (date: string, days: number) => toIsoDate(new Date(fromIsoDate(date).getTime() + days * DAY));
 const formatDay = (date: string) =>
   new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(fromIsoDate(date));
@@ -80,18 +82,23 @@ export class TasksService implements OnModuleInit {
   async board(actor: AuthUser): Promise<TaskBoard> {
     const grants = await this.permissions.grantsFor(actor.collegeId, actor.roles);
     return this.prisma.forTenant(actor.collegeId, async (db) => {
-      const where = await this.visibleWhere(db, actor, grants);
-      const rows = await db.task.findMany({
-        where: { collegeId: actor.collegeId, AND: [where] },
-        include: { metric: { include: { criterion: { include: { framework: true } } } } },
-        orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
-        take: 500,
-      });
+      const visible = await this.visibleWhere(db, actor, grants);
+      // Done tasks stay on the board for 60 days, then live only in history. Filtered in the database, so old done
+      // tasks can never push open ones past the limit (QA 2026-12-19).
+      const cutoff = new Date(Date.now() - 60 * DAY);
+      const where: Prisma.TaskWhereInput = { collegeId: actor.collegeId, AND: [visible, { NOT: { status: 'done', updatedAt: { lt: cutoff } } }] };
+      const [rows, matching] = await Promise.all([
+        db.task.findMany({
+          where,
+          include: { metric: { include: { criterion: { include: { framework: true } } } } },
+          orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+          take: BOARD_LIMIT,
+        }),
+        db.task.count({ where }),
+      ]);
       const tasks = await this.views(db, actor, grants, rows);
-      // Done tasks stay on the board for 60 days, then live only in history.
-      const cutoff = Date.now() - 60 * DAY;
-      const shown = tasks.filter((task) => task.stage !== 'approved' || rows.find((r) => r.id === task.id)!.updatedAt.getTime() > cutoff);
-      return { tasks: shown, overdue: shown.filter((t) => t.overdue).length };
+      const shown = tasks.filter((task) => task.stage !== 'approved' || rows.find((r) => r.id === task.id)!.updatedAt.getTime() > cutoff.getTime());
+      return { tasks: shown, overdue: shown.filter((t) => t.overdue).length, more: Math.max(0, matching - rows.length) };
     });
   }
 

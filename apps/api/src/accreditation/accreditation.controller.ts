@@ -36,7 +36,7 @@ export class AccreditationController {
     @Query('framework') framework?: string,
   ) {
     const result = await this.accreditation.overview(actor, body, framework && z.uuid().safeParse(framework).success ? framework : undefined);
-    if (!result) throw apiError(404, 'no_framework', `Your college has not chosen a ${body} framework yet. Choose one in Institution setup.`);
+    if (!result) throw apiError(404, 'no_framework', `Your college has not chosen an ${body} framework yet. A college admin chooses it in Institution setup.`);
     return result;
   }
 

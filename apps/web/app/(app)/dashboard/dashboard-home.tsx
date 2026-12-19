@@ -39,10 +39,15 @@ export function DashboardHome({ heading, hideWhenEmpty = false }: { heading?: st
           <Card className="flex flex-col gap-3">
             <CardHeading className="text-[17px] font-bold">Waiting for your approval</CardHeading>
             <p className="text-[34px] leading-none font-bold tabular-nums text-amber">{queue.data?.total ?? '–'}</p>
-            <p className="text-sm text-secondary">
-              {queue.data?.total
-                ? `${plural(queue.data.total, 'upload')} to check, oldest first.`
-                : 'Nothing is waiting for you right now.'}
+            {/* Never say "nothing waiting" while loading or after an error (QA 2026-12-19). */}
+            <p className="text-sm text-secondary" role={queue.isError ? 'alert' : undefined}>
+              {queue.isPending
+                ? 'Checking the review queue…'
+                : queue.isError
+                  ? 'Could not load the review queue. Refresh the page to try again.'
+                  : queue.data?.total
+                    ? `${plural(queue.data.total, 'upload')} to check, oldest first.`
+                    : 'Nothing is waiting for you right now.'}
             </p>
             {queue.data?.total ? (
               <div>

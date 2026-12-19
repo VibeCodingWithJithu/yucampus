@@ -41,6 +41,8 @@ export interface TaskView {
 export interface TaskBoard {
   tasks: TaskView[];
   overdue: number;
+  /** Tasks left off the board because it shows at most 500 (open ones first by due date). */
+  more: number;
 }
 
 /** Whom the person may give tasks to (all of the college, or their own departments). */

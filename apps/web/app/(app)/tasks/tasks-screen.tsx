@@ -93,6 +93,12 @@ export function TasksScreen() {
         </>
       ) : null}
 
+      {board.data && board.data.more > 0 ? (
+        <Notice tone="info">
+          Showing the {board.data.tasks.length} tasks due soonest. {board.data.more} more are not shown; finish or remove some to see them.
+        </Notice>
+      ) : null}
+
       {canAssign && board.data && board.data.overdue > 0 ? (
         <section
           aria-label="Overdue tasks"

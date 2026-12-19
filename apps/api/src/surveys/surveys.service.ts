@@ -125,6 +125,9 @@ export class SurveysService {
 
   async list(actor: AuthUser, courseId?: string): Promise<SurveySummary[]> {
     const access = await this.access(actor);
+    // "Not allowed" must not look like "no surveys" (QA 2026-12-19).
+    const mayList = access.all || access.courseExits || access.courses.college || access.courses.departments.length > 0 || access.courses.teacher !== '';
+    if (!mayList) throw apiError(403, 'forbidden', 'You do not have access to this. Ask your college admin if you need it.');
     return this.prisma.forTenant(actor.collegeId, async (db) => {
       const rows = await db.survey.findMany({
         where: { collegeId: actor.collegeId, ...(courseId ? { courseId } : {}), ...(access.all ? {} : { templateCode: COURSE_EXIT }) },

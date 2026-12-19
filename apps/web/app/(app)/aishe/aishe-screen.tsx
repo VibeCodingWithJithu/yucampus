@@ -3,11 +3,13 @@ import { onTabListKeyDown } from '@/lib/tabs';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AisheBlockView, AisheFigureView, AisheView } from '@yucampus/types';
+import { canOpenSection } from '@yucampus/types';
 import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, Table, Td, Th, cn } from '@yucampus/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { ApiError, api, apiDownload, errorMessage } from '@/lib/api';
+import { useAuth } from '@/components/auth-provider';
 import { AssigneeSelect, toAssignee } from '../tasks/task-form';
 
 type Portal = 'AISHE' | 'NIRF' | 'NAAC';
@@ -34,6 +36,7 @@ function NotEntered() {
 }
 
 export function AisheScreen() {
+  const { grants } = useAuth();
   const [yearId, setYearId] = useState('');
   const [tab, setTab] = useState<'forms' | 'checks'>('forms');
   const [selected, setSelected] = useState('profile');
@@ -55,7 +58,7 @@ export function AisheScreen() {
       <>
         <PageHeader breadcrumb={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'AISHE' }]} title="AISHE data forms" />
         <Notice tone={noYear ? 'info' : 'error'}>
-          {errorMessage(view.error)} {noYear ? <Link href="/setup">Open Institution setup</Link> : null}
+          {errorMessage(view.error)} {noYear ? (canOpenSection(grants, 'setup') ? <Link href="/setup">Open Institution setup</Link> : 'Ask your college admin to set this up.') : null}
         </Notice>
       </>
     );

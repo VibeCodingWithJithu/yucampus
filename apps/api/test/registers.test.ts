@@ -185,6 +185,16 @@ describe('Adding and changing records', () => {
     expect((await page(faculty, 'FACULTY')).items).toHaveLength(1);
   });
 
+  it('keeps one Faculty profile per person a year (QA 2026-12-19)', async () => {
+    // The teacher already has this year's profile: adding a second is refused and the Add button goes away.
+    expect(await codeOf(registers.create(faculty, 'FACULTY', { academicYearId: years.current, departmentId: departments.CSE, data: profile('Second Me') }))).toBe('one_per_person');
+    expect((await page(faculty, 'FACULTY')).definition.can.add).toBe(false);
+    // An editor cannot give the same person a second profile either.
+    expect(await codeOf(registers.create(iqac, 'FACULTY', { academicYearId: years.current, departmentId: departments.CSE, userId: faculty.id, data: profile('Duplicate') }))).toBe('one_per_person');
+    // Research has no such rule: many papers per person are fine.
+    expect((await registers.list(faculty)).find((r) => r.code === 'RESEARCH')?.can.add).toBe(true);
+  });
+
   it('links research added by faculty to themselves', async () => {
     const paper = await registers.create(faculty, 'RESEARCH', {
       academicYearId: years.current,
@@ -313,7 +323,11 @@ describe('Excel', () => {
     expect(await codeOf(registers.sheet(principal, 'FACULTY'))).toBe('forbidden');
     // Faculty edit only their own records, so bulk import is not for them.
     expect(await codeOf(registers.import(faculty, 'FACULTY', { academicYearId: years.current, rows: [{ data: profile('Me again') }] }))).toBe('forbidden');
-    expect((await registers.list(faculty)).every((r) => r.can.add && !r.can.import)).toBe(true);
+    // Faculty add their own records but never import; Faculty is one profile a year, which they already have.
+    const own = await registers.list(faculty);
+    expect(own.every((r) => !r.can.import)).toBe(true);
+    expect(own.find((r) => r.code === 'RESEARCH')?.can.add).toBe(true);
+    expect(own.find((r) => r.code === 'FACULTY')?.can.add).toBe(false);
   });
 
   it('downloads the year records in the import columns, only those the person may read', async () => {

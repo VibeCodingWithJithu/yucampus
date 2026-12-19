@@ -45,6 +45,8 @@ export const registerDefinitionSchema = z
     proof: z.enum(['none', 'optional', 'required']),
     /** At most one record per academic year (e.g. the college's yearly totals). */
     singlePerYear: z.boolean().default(false),
+    /** Each linked person has at most one record a year (e.g. a teacher's Faculty profile). QA 2026-12-19. */
+    onePerPersonPerYear: z.boolean().default(false),
     /** The field that names a record in lists and messages. */
     titleField: key,
     fields: z.array(registerFieldSchema).min(1).max(60),
