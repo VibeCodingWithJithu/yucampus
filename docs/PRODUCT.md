@@ -295,3 +295,22 @@ interactive) led to these decisions:
   unknown addresses answer a fixed "not found" message; none answer 500.
 - **The sample seed refuses to run in production.** Browsers are told to use HTTPS only (HSTS, production).
 - Dependency updates: body-parser, multer, qs (server); fast-uri and effect (browser forms); nodemailer.
+
+## Fixes from the pre-launch QA review (decided 2026-12-19)
+
+- **One faculty profile per person per year.** A data register can say `onePerPersonPerYear` in its rules file
+  (the Faculty register does). Then each linked person has at most one record a year; faculty with "own" access edit
+  that profile instead of adding more, so teacher counts in NAAC, NIRF and AISHE stay right.
+- **NBA page for college-wide readers** (IQAC, NBA coordinator, principal, admin) lists every programme.
+- **Surveys list** answers 403 (not an empty list) to people who neither manage surveys nor run a course survey.
+- **Task board** leaves out tasks finished more than 60 days ago in the database itself, so open tasks are never
+  pushed out by old ones, and says how many it shows when there are more.
+- **PDF reports** use standard PDF fonts, which cannot show Telugu or Hindi letters; the PDF says so and points to the
+  Word file, which keeps them.
+- **Product page wording** says files are prepared in the order of the current formats and should be checked with
+  the IQAC before submission, until each rules file is marked verified by an expert. The FAQ promises only the
+  downloads that exist (registers, evidence, audit log).
+- **Terms of Use, Privacy Policy and DPDP notice:** plain-English drafts (marked "draft, to be checked by a lawyer
+  before launch") at /legal/terms and /legal/privacy, linked from sign-in and the product page. At first sign-in
+  (and when the documents' version changes) each person ticks that they have read them; YuCampus records the
+  version and time. The privacy page explains how to ask for a copy, correction or deletion of personal data.
