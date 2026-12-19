@@ -16,6 +16,8 @@ import {
 } from '@yucampus/validation';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+
+const consentSchema = z.object({ version: z.string().min(1).max(40) });
 import { apiError } from '../common/api-error.js';
 import { ZodQuery } from '../common/params.js';
 import { ApiZodBody, ZodPipe } from '../common/zod.js';
@@ -228,6 +230,15 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<SessionResponse> {
     return this.finish(response, await this.auth.finishSso(college, body.code));
+  }
+
+  @Post('consent')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiZodBody(consentSchema)
+  @ApiOperation({ summary: 'Accept the current Terms of Use and Privacy Policy (recorded with the version and time)' })
+  consent(@CurrentUser() user: AuthUser, @Body(new ZodPipe(consentSchema)) body: { version: string }): Promise<SessionUser> {
+    return this.auth.acceptTerms(user, body.version);
   }
 
   @Get('me')

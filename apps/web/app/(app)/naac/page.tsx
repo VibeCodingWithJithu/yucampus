@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { AccreditationOverview, CriterionReadiness } from '@yucampus/types';
-import { Card, Notice, Table, Td, Th, buttonClasses, cn } from '@yucampus/ui';
+import { Card, Notice, Table, Td, Th, buttonClasses, cn, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
@@ -52,7 +52,7 @@ export default function NaacPage() {
         }
       />
 
-      {overview.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {overview.isPending ? <LoadingBlock /> : null}
       {overview.isError ? (
         <Card className="flex flex-col items-start gap-3">
           <Notice

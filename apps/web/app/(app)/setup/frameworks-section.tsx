@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AccreditationBody, DepartmentView, FrameworkOption, FrameworksView } from '@yucampus/types';
-import { Button, Card, Checkbox, Field, Notice, SelectField, cn } from '@yucampus/ui';
+import { Button, Card, Checkbox, Field, Notice, SelectField, cn, LoadingBlock } from '@yucampus/ui';
 import { type CycleInput, cycleSchema } from '@yucampus/validation';
 import { useEffect, useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -32,7 +32,7 @@ export function FrameworksSection() {
           back.
         </p>
       </div>
-      {view.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {view.isPending ? <LoadingBlock /> : null}
       {view.isError ? <Notice tone="error">{errorMessage(view.error)}</Notice> : null}
       {view.data
         ? bodies.map((body) => {

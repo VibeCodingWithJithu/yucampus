@@ -240,6 +240,9 @@ model User {
   lockedUntil  DateTime?  @map("locked_until") @db.Timestamptz
   /// "Remove access": set when the college takes this person's access away. They keep their history.
   removedAt    DateTime?  @map("removed_at") @db.Timestamptz
+  /// The Terms of Use / Privacy Policy version this person accepted, and when (DPDP consent record).
+  termsVersion    String?   @map("terms_version")
+  termsAcceptedAt DateTime? @map("terms_accepted_at") @db.Timestamptz
   /// When to email notifications: "instant", or a daily summary at "09" or "17" (India time).
   emailDigest  String     @default("instant") @map("email_digest")
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz

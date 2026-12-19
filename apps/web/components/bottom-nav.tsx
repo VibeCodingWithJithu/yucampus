@@ -56,7 +56,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Quick actions"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border/80 bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(18_23_51/0.06)] backdrop-blur-md lg:hidden"
     >
       <ul className="grid grid-cols-5 items-end">
         {items.map((item) =>
@@ -66,11 +66,11 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={pathname === item.href ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold no-underline',
-                  pathname === item.href ? 'text-primary' : 'text-muted',
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold no-underline transition-colors duration-150',
+                  pathname === item.href ? 'text-primary' : 'text-muted active:text-ink',
                 )}
               >
-                <span className="relative">
+                <span className={cn('relative rounded-full px-3 py-0.5 transition-colors duration-150', pathname === item.href && 'bg-primary-soft')}>
                   <Icon d={item.icon} />
                   {item.href === '/notifications' && unread > 0 ? (
                     <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red ring-2 ring-surface" />
@@ -85,7 +85,7 @@ export function BottomNav() {
               <Link
                 href="/evidence/upload"
                 aria-label="Upload evidence"
-                className="-mt-5 mb-2 flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-[0_4px_12px_rgba(43,57,144,0.35)]"
+                className="-mt-5 mb-2 flex size-14 items-center justify-center rounded-full bg-brand-gradient text-white shadow-[0_8px_20px_rgba(43,57,144,0.35)] ring-4 ring-surface transition-transform duration-150 ease-soft active:scale-95"
               >
                 <Icon d={ICONS.plus} />
               </Link>

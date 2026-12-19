@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AcademicYearView, DepartmentView, RegisterPage, RegisterRecordView, RegisterSummary } from '@yucampus/types';
-import { Button, Card, Field, Notice, SelectField, Table, Td, Th, cn } from '@yucampus/ui';
+import { Button, Card, Field, Notice, SelectField, Table, Td, Th, cn, LoadingBlock } from '@yucampus/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
@@ -306,7 +306,7 @@ export function RegistersScreen() {
           />
         </>
       ) : register.isPending && code ? (
-        <p className="text-sm text-muted">Loading…</p>
+        <LoadingBlock />
       ) : null}
     </>
   );

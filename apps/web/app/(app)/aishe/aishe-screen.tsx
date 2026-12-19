@@ -4,7 +4,7 @@ import { onTabListKeyDown } from '@/lib/tabs';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AisheBlockView, AisheFigureView, AisheView } from '@yucampus/types';
 import { canOpenSection } from '@yucampus/types';
-import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, Table, Td, Th, cn } from '@yucampus/ui';
+import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, Table, Td, Th, cn, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -100,7 +100,7 @@ export function AisheScreen() {
       />
       {message ? <Notice tone="success">{message}</Notice> : null}
       {exportError ? <Notice tone="error">{exportError}</Notice> : null}
-      {view.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {view.isPending ? <LoadingBlock /> : null}
 
       {data ? (
         <>

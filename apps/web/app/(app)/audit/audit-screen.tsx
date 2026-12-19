@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AuditEntryView, AuditPage } from '@yucampus/types';
-import { Button, Card, Field, Notice, SelectField, Table, Td, Th } from '@yucampus/ui';
+import { Button, Card, Field, Notice, SelectField, Table, Td, Th, LoadingBlock } from '@yucampus/ui';
 import { Fragment, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { api, apiDownload, errorMessage } from '@/lib/api';
@@ -110,7 +110,7 @@ export function AuditScreen() {
       </Card>
 
       {log.isError ? <Notice tone="error">{errorMessage(log.error)}</Notice> : null}
-      {log.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {log.isPending ? <LoadingBlock /> : null}
 
       {data ? (
         <Card aria-labelledby="log-h" className="flex min-w-0 flex-col gap-3">

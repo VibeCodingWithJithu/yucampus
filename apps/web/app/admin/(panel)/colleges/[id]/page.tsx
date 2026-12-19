@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PlatformCollegeDetail } from '@yucampus/types';
-import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, Table, Td, Th } from '@yucampus/ui';
+import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, Table, Td, Th, LoadingBlock } from '@yucampus/ui';
 import { PLANS } from '@yucampus/validation';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -49,7 +49,7 @@ export default function CollegePage() {
     );
   }
   const c = college.data;
-  if (!c) return <p className="text-sm text-muted">Loading…</p>;
+  if (!c) return <LoadingBlock />;
   const suspended = c.status === 'suspended';
 
   return (

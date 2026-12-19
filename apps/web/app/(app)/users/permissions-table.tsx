@@ -11,7 +11,7 @@ import {
   ROLE_LABELS,
   type Scope,
 } from '@yucampus/types';
-import { Card, Notice, Table, Td, Th } from '@yucampus/ui';
+import { Card, Notice, Table, Td, Th, LoadingBlock } from '@yucampus/ui';
 import { useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { api, errorMessage } from '@/lib/api';
@@ -77,7 +77,7 @@ export function PermissionsTable() {
             : 'Your college admin can change these for your college.'}
         </p>
       </div>
-      {cells.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {cells.isPending ? <LoadingBlock /> : null}
       {cells.isError ? <Notice tone="error">{errorMessage(cells.error)}</Notice> : null}
       {change.isError ? <Notice tone="error">{errorMessage(change.error)}</Notice> : null}
       {cells.data ? (

@@ -17,7 +17,7 @@ export function SelectField({ label, error, hint, className, id, children, ...pr
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={selectId} className="text-[13px] font-semibold text-muted">
+      <label htmlFor={selectId} className="text-[13px] font-semibold text-secondary">
         {label}
       </label>
       <select
@@ -25,7 +25,7 @@ export function SelectField({ label, error, hint, className, id, children, ...pr
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? messageId : undefined}
         className={cn(
-          'h-12 w-full min-w-0 rounded-control border border-border bg-surface px-3 text-[15px] text-ink aria-invalid:border-red',
+          'h-12 w-full min-w-0 cursor-pointer rounded-control border border-border bg-surface px-3 text-[15px] text-ink transition-[border-color,box-shadow] duration-150 ease-soft hover:border-primary/35 focus:border-primary focus:shadow-[0_0_0_4px_rgb(43_57_144/0.12)] focus:outline-none aria-invalid:border-red disabled:cursor-not-allowed disabled:bg-bg',
           className,
         )}
         {...props}

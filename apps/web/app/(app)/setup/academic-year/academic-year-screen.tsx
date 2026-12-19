@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AcademicYearStatus, AcademicYearView, KeyDateView } from '@yucampus/types';
-import { Button, Card, Dialog, Field, Notice, StatusPill, type StatusTone, cn } from '@yucampus/ui';
+import { Button, Card, Dialog, Field, Notice, StatusPill, type StatusTone, cn, LoadingBlock } from '@yucampus/ui';
 import { type AcademicYearDatesInput, type KeyDateInput, academicYearDatesSchema, keyDateSchema } from '@yucampus/validation';
 import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -34,7 +34,7 @@ export function AcademicYearScreen() {
       />
 
       {years.isError ? <Notice tone="error">{errorMessage(years.error)}</Notice> : null}
-      {years.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {years.isPending ? <LoadingBlock /> : null}
 
       {years.data ? (
         <Card className="flex flex-col gap-4">

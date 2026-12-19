@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NirfSubParameterView, NirfView } from '@yucampus/types';
 import { canOpenSection } from '@yucampus/types';
-import { Button, Card, Dialog, Field, Notice, SelectField, Table, Td, Th, cn } from '@yucampus/ui';
+import { Button, Card, Dialog, Field, Notice, SelectField, Table, Td, Th, cn, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -82,7 +82,7 @@ export function NirfScreen() {
       />
       {message ? <Notice tone="success">{message}</Notice> : null}
       {exportError ? <Notice tone="error">{exportError}</Notice> : null}
-      {view.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {view.isPending ? <LoadingBlock /> : null}
 
       {data ? (
         <>

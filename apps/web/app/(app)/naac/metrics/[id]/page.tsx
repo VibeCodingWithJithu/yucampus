@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MetricDetailView } from '@yucampus/types';
-import { Button, Card, Notice, StatusPill, buttonClasses, cn } from '@yucampus/ui';
+import { Button, Card, Notice, StatusPill, buttonClasses, cn, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
@@ -51,7 +51,7 @@ export default function MetricPage() {
           ) : undefined
         }
       />
-      {metric.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {metric.isPending ? <LoadingBlock /> : null}
       {isNotFound(metric.error) ? <NotFoundCard what="metric" backHref="/naac" backLabel="Back to NAAC" /> : null}
       {metric.isError && !isNotFound(metric.error) ? <Notice tone="error">{errorMessage(metric.error)}</Notice> : null}
       {data ? (

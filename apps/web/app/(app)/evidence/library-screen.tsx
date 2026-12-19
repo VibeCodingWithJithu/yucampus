@@ -9,7 +9,7 @@ import type {
   EvidenceCard,
   EvidenceLibraryPage,
 } from '@yucampus/types';
-import { Button, Card, Checkbox, Dialog, Notice, SelectField, buttonClasses, cn } from '@yucampus/ui';
+import { Button, Card, Checkbox, Dialog, Notice, SelectField, buttonClasses, cn, LoadingBlock, EmptyState } from '@yucampus/ui';
 import { FILE_KINDS, MAX_BULK_ITEMS } from '@yucampus/validation';
 import Link from 'next/link';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
@@ -329,16 +329,16 @@ export function LibraryScreen() {
           </div>
           {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
           {library.isError ? <Notice tone="error">{errorMessage(library.error)}</Notice> : null}
-          {library.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+          {library.isPending ? <LoadingBlock /> : null}
           {library.data?.items.length === 0 ? (
-            <Card className="text-center text-sm text-secondary">
-              {filtersOn
-                ? 'No documents match. Try fewer filters.'
-                : 'No evidence yet. Uploads appear here once they are sent.'}
+            <Card>
+              <EmptyState icon={filtersOn ? 'search' : 'file'} title={filtersOn ? 'No documents match' : 'No evidence yet'}>
+                {filtersOn ? 'Try fewer filters, or clear them all.' : 'Uploads appear here once they are sent.'}
+              </EmptyState>
             </Card>
           ) : null}
 
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3" aria-busy={library.isFetching}>
+          <ul className={cn('stagger grid grid-cols-1 gap-3 transition-opacity duration-150 sm:grid-cols-2 2xl:grid-cols-3', library.isFetching && 'opacity-70')} aria-busy={library.isFetching}>
             {library.data?.items.map((item) => {
               const badge = typeBadge(item.fileType, item.fileName);
               const isSelected = selected.has(item.id);
@@ -346,8 +346,8 @@ export function LibraryScreen() {
                 <li key={item.id}>
                   <article
                     className={cn(
-                      'flex h-full flex-col gap-3 rounded-card bg-surface p-4',
-                      isSelected ? 'border-2 border-primary' : 'border border-border',
+                      'flex h-full flex-col gap-3 rounded-card border bg-surface p-4 shadow-card transition-[box-shadow,transform,border-color] duration-150 ease-soft hover:-translate-y-0.5 hover:shadow-lift',
+                      isSelected ? 'border-primary shadow-[0_0_0_3px_rgb(43_57_144/0.15)]' : 'border-border/80 hover:border-primary/25',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">

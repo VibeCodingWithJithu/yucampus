@@ -14,7 +14,7 @@ Colours
 Every status uses colour AND a text label.
 
 Typography: Plus Jakarta Sans (Noto Sans for Telugu/Hindi). H1 28/700, H2 17/700, body 14, small 12-13.
-Spacing: 8px grid; cards padding 20-24; gaps 12-24. Radius: cards 12, inputs/buttons 8, pills 999.
+Spacing: 8px grid; cards padding 20-24; gaps 12-24. Radius: cards 14, inputs/buttons 10, pills 999 (raised from 12/8 on 2026-12-19).
 Controls: height 44 (touch target), inputs with visible labels. Sidebar 240px; main content padding 32.
 Layout: left sidebar nav (13 items) + top header (breadcrumb, H1, actions). Faculty mobile: bottom nav with central upload button.
 Icons: Lucide-style 1.75 stroke.

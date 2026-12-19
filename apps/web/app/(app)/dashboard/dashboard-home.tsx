@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { type MyEvidence, type ReviewQueue, canOpenSection } from '@yucampus/types';
-import { Card, buttonClasses, cn } from '@yucampus/ui';
+import { Card, CountUp, EmptyState, buttonClasses, cn } from '@yucampus/ui';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-provider';
 import { EvidenceStatus } from '@/components/evidence-status';
@@ -34,11 +34,13 @@ export function DashboardHome({ heading, hideWhenEmpty = false }: { heading?: st
   return (
     <section aria-label={heading} className="flex flex-col gap-3">
       {heading ? <h2 className="text-[17px] font-bold">{heading}</h2> : null}
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="stagger grid items-start gap-6 lg:grid-cols-2">
         {reviews ? (
           <Card className="flex flex-col gap-3">
             <CardHeading className="text-[17px] font-bold">Waiting for your approval</CardHeading>
-            <p className="text-[34px] leading-none font-bold tabular-nums text-amber">{queue.data?.total ?? '–'}</p>
+            <p className="text-[34px] leading-none font-extrabold text-amber">
+              {queue.data ? <CountUp value={queue.data.total} /> : '–'}
+            </p>
             {/* Never say "nothing waiting" while loading or after an error (QA 2026-12-19). */}
             <p className="text-sm text-secondary" role={queue.isError ? 'alert' : undefined}>
               {queue.isPending
@@ -67,14 +69,14 @@ export function DashboardHome({ heading, hideWhenEmpty = false }: { heading?: st
                 Upload evidence
               </Link>
             </div>
-            <div className="grid grid-cols-3 gap-2 rounded-card bg-bg p-3 text-center">
+            <div className="grid grid-cols-3 gap-2 rounded-card bg-[linear-gradient(135deg,rgb(43_57_144/0.05),rgb(14_112_104/0.05))] p-3 text-center ring-1 ring-border/60 ring-inset">
               {[
                 { label: 'Uploaded', value: mine.data?.counts.uploaded, color: 'text-ink' },
                 { label: 'Approved', value: mine.data?.counts.approved, color: 'text-teal' },
                 { label: 'In review', value: mine.data?.counts.inReview, color: 'text-amber' },
               ].map((count) => (
                 <div key={count.label} className="flex flex-col">
-                  <span className={cn('text-[22px] font-bold tabular-nums', count.color)}>{count.value ?? '–'}</span>
+                  <span className={cn('text-[24px] font-extrabold', count.color)}>{count.value === undefined ? '–' : <CountUp value={count.value} />}</span>
                   <span className="text-xs text-muted">{count.label}</span>
                 </div>
               ))}
@@ -82,7 +84,7 @@ export function DashboardHome({ heading, hideWhenEmpty = false }: { heading?: st
             {mine.data?.counts.needsFix ? (
               <Link
                 href="/evidence/mine"
-                className="rounded-control bg-red-soft px-3.5 py-2.5 text-sm font-semibold text-red-strong no-underline"
+                className="flex items-center justify-between rounded-control border border-red/15 bg-red-soft px-3.5 py-2.5 text-sm font-semibold text-red-strong no-underline transition-colors duration-150 hover:bg-red-soft/70"
               >
                 {plural(mine.data.counts.needsFix, 'upload needs', 'uploads need')} fixing →
               </Link>
@@ -90,14 +92,16 @@ export function DashboardHome({ heading, hideWhenEmpty = false }: { heading?: st
             <div>
               <h3 className="mb-1 text-sm font-bold">Recent uploads</h3>
               {mine.data?.items.length === 0 ? (
-                <p className="text-sm text-secondary">Nothing yet. Your first upload takes less than a minute.</p>
+                <EmptyState icon="file" title="No uploads yet" className="py-6">
+                  Your first upload takes less than a minute.
+                </EmptyState>
               ) : null}
               <ul className="flex flex-col">
                 {mine.data?.items.slice(0, 3).map((item) => (
                   <li key={item.id} className="border-b border-row last:border-b-0">
                     <Link
                       href={`/evidence/${item.id}`}
-                      className="flex min-h-12 items-center justify-between gap-3 py-2 text-ink no-underline"
+                      className="-mx-2 flex min-h-12 items-center justify-between gap-3 rounded-control px-2 py-2 text-ink no-underline transition-colors duration-150 hover:bg-bg"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold">{item.title}</span>
@@ -114,10 +118,9 @@ export function DashboardHome({ heading, hideWhenEmpty = false }: { heading?: st
 
         {!uploads && !reviews ? (
           <Card>
-            <CardHeading className="text-[17px] font-bold">Nothing to show yet</CardHeading>
-            <p className="mt-1.5 max-w-prose text-secondary">
+            <EmptyState icon="check" title="Nothing to show yet">
               Your readiness for NAAC, NBA and NIRF will appear here once your college starts adding evidence.
-            </p>
+            </EmptyState>
           </Card>
         ) : null}
       </div>

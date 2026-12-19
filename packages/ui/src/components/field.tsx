@@ -2,7 +2,9 @@ import { type InputHTMLAttributes, type ReactNode, useId } from 'react';
 import { cn } from '../cn';
 
 export const inputClasses =
-  'h-12 w-full min-w-0 rounded-control border border-border bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted/70 aria-invalid:border-red';
+  'h-12 w-full min-w-0 rounded-control border border-border bg-surface px-3.5 text-[15px] text-ink shadow-[inset_0_1px_2px_rgb(18_23_51/0.04)] placeholder:text-muted/70 ' +
+  'transition-[border-color,box-shadow] duration-150 ease-soft hover:border-primary/35 focus:border-primary focus:shadow-[0_0_0_4px_rgb(43_57_144/0.12)] focus:outline-none ' +
+  'aria-invalid:border-red aria-invalid:focus:shadow-[0_0_0_4px_rgb(179_38_30/0.12)] disabled:cursor-not-allowed disabled:bg-bg';
 
 export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
   label: string;
@@ -21,12 +23,12 @@ export function Field({ label, error, hint, prefix, className, id, ...props }: F
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-[13px] font-semibold text-muted">
+      <label htmlFor={inputId} className="text-[13px] font-semibold text-secondary">
         {label}
       </label>
       <div className="flex gap-2">
         {prefix ? (
-          <span className="flex h-12 items-center rounded-control border border-border bg-surface px-3.5 text-[15px]">
+          <span className="flex h-12 items-center rounded-control border border-border bg-bg px-3.5 text-[15px] font-semibold text-secondary">
             {prefix}
           </span>
         ) : null}

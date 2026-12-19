@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { CriterionView } from '@yucampus/types';
-import { Card, Notice } from '@yucampus/ui';
+import { Card, Notice, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
@@ -40,7 +40,7 @@ function Criterion() {
       {!frameworkId ? <Notice tone="error">Open this from the NAAC page.</Notice> : null}
       {missing ? <NotFoundCard what="criterion" backHref="/naac" backLabel="Back to NAAC" /> : null}
       {view.isError && !missing ? <Notice tone="error">{errorMessage(view.error)}</Notice> : null}
-      {view.isPending && frameworkId ? <p className="text-sm text-muted">Loading…</p> : null}
+      {view.isPending && frameworkId ? <LoadingBlock /> : null}
       {data && !data.framework.verified ? <UnverifiedNotice sourceTitle={data.framework.sourceTitle} /> : null}
       {data?.metrics.length === 0 ? <Card>Metrics for this criterion load from the official manual.</Card> : null}
       <ul className="flex flex-col gap-3">

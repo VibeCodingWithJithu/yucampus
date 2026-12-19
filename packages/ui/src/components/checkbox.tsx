@@ -11,7 +11,7 @@ export function Checkbox({ label, description, className, ...props }: CheckboxPr
   return (
     <label
       className={cn(
-        'flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-border bg-surface px-3.5 py-3 has-checked:border-primary has-checked:bg-primary-soft',
+        'flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-border bg-surface px-3.5 py-3 transition-[border-color,background-color,box-shadow] duration-150 ease-soft hover:border-primary/35 has-checked:border-primary has-checked:bg-primary-soft has-checked:shadow-[0_0_0_3px_rgb(43_57_144/0.08)] has-focus-visible:shadow-[0_0_0_4px_rgb(43_57_144/0.18)]',
         className,
       )}
     >

@@ -9,7 +9,7 @@ import type {
   NotificationPreferences,
   NotificationView,
 } from '@yucampus/types';
-import { Button, Card, Notice, SelectField, cn } from '@yucampus/ui';
+import { Button, Card, Notice, SelectField, cn, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -120,7 +120,7 @@ export function NotificationsScreen() {
             ))}
           </div>
           {list.isError ? <Notice tone="error">{errorMessage(list.error)}</Notice> : null}
-          {list.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+          {list.isPending ? <LoadingBlock /> : null}
           {list.data && items.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">
               {filter === 'unread' ? 'You have read everything.' : 'Nothing here yet.'}
@@ -269,7 +269,7 @@ function Preferences() {
           </p>
         </>
       ) : (
-        <p className="text-sm text-muted">Loading…</p>
+        <LoadingBlock />
       )}
     </Card>
   );

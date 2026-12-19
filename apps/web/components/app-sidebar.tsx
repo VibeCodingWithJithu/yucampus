@@ -77,11 +77,14 @@ export function AppSidebar({ user, roles, grants }: { user: SessionUser; roles: 
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      'flex min-h-11 items-center gap-3 rounded-control px-3 text-sm no-underline',
-                      active ? 'bg-primary-soft font-semibold text-primary' : 'font-medium text-muted hover:bg-bg',
+                      'group relative flex min-h-11 items-center gap-3 rounded-control px-3 text-sm no-underline transition-[background-color,color] duration-150 ease-soft',
+                      active ? 'bg-primary-soft font-semibold text-primary' : 'font-medium text-muted hover:bg-bg hover:text-ink',
                     )}
                   >
-                    <Icon d={icon} />
+                    {active ? <span aria-hidden="true" className="absolute top-2 bottom-2 -left-1 w-1 rounded-full bg-brand-gradient" /> : null}
+                    <span className={cn('transition-transform duration-150 ease-soft', !active && 'group-hover:translate-x-0.5')}>
+                      <Icon d={icon} />
+                    </span>
                     {label}
                     {href === '/notifications' ? <UnreadBadge count={unread} /> : null}
                   </Link>
@@ -92,13 +95,19 @@ export function AppSidebar({ user, roles, grants }: { user: SessionUser; roles: 
         </nav>
 
         <div className="mt-auto flex flex-none flex-col gap-3">
-          <div className="flex flex-col gap-1.5 rounded-card bg-bg p-4">
-            <span className="text-[13px] font-semibold">{user.college.name}</span>
-            <span className="text-xs text-muted">{COLLEGE_TYPE_LABELS[user.college.type]}</span>
+          <div className="relative flex flex-col gap-1.5 overflow-hidden rounded-card bg-brand-gradient p-4 text-white shadow-card">
+            <span aria-hidden="true" className="absolute -top-6 -right-6 size-20 rounded-full bg-white/10" />
+            <span className="relative text-[13px] font-semibold">{user.college.name}</span>
+            <span className="relative text-xs text-on-primary-muted">{COLLEGE_TYPE_LABELS[user.college.type]}</span>
           </div>
-          <div className="flex flex-col gap-1 px-1">
-            <span className="text-[13px] font-semibold">{user.name}</span>
-            <span className="text-xs text-muted">{roles.map((role) => ROLE_LABELS[role]).join(', ')}</span>
+          <div className="flex items-center gap-3 px-1">
+            <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
+              {user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('')}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-[13px] font-semibold">{user.name}</span>
+              <span className="truncate text-xs text-muted">{roles.map((role) => ROLE_LABELS[role]).join(', ')}</span>
+            </span>
           </div>
           <Button variant="secondary" onClick={() => void signOut()}>
             Sign out

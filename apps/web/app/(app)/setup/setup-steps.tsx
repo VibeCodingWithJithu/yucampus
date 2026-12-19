@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { SetupStep, SetupStepState } from '@yucampus/types';
-import { Card, cn } from '@yucampus/ui';
+import { Card, cn, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
@@ -32,7 +32,7 @@ export function SetupSteps() {
   return (
     <Card className="flex flex-col gap-2 p-4 sm:p-4 xl:sticky xl:top-8">
       <h2 className="px-2 pb-1 text-[17px] font-bold">Setup progress</h2>
-      {isPending ? <p className="px-2 text-sm text-muted">Loading…</p> : null}
+      {isPending ? <LoadingBlock /> : null}
       {isError ? <p className="px-2 text-sm text-red">Could not load progress.</p> : null}
       <ol className="flex flex-col gap-1">
         {steps?.map((step, index) => {

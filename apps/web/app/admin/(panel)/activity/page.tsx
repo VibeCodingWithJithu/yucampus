@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { PlatformAuditEntry } from '@yucampus/types';
-import { Card, Notice, Table, Td, Th } from '@yucampus/ui';
+import { Card, Notice, Table, Td, Th, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { errorMessage } from '@/lib/api';
@@ -25,7 +25,7 @@ export default function ActivityPage() {
     <>
       <PageHeader title="Activity" description="What the YuCampus team did, newest first (the latest 100). Entries cannot be edited or deleted." />
       {log.isError ? <Notice tone="error">{errorMessage(log.error)}</Notice> : null}
-      {log.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {log.isPending ? <LoadingBlock /> : null}
       {log.data ? (
         <Card aria-labelledby="activity-h" className="flex min-w-0 flex-col gap-3">
           <h2 id="activity-h" className="sr-only">

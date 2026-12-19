@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { MyEvidence } from '@yucampus/types';
-import { Card, Notice, buttonClasses, cn } from '@yucampus/ui';
+import { Card, Notice, buttonClasses, cn, LoadingBlock } from '@yucampus/ui';
 import Link from 'next/link';
 import { EvidenceStatus } from '@/components/evidence-status';
 import { PageHeader } from '@/components/page-header';
@@ -40,7 +40,7 @@ export default function MyUploadsPage() {
 
       <Card className="flex flex-col gap-2">
         <h2 className="text-[17px] font-bold">Recent uploads</h2>
-        {mine.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+        {mine.isPending ? <LoadingBlock /> : null}
         {mine.isError ? <Notice tone="error">{errorMessage(mine.error)}</Notice> : null}
         {mine.data?.items.length === 0 ? (
           <p className="py-4 text-sm text-secondary">Nothing yet. Your first upload takes less than a minute.</p>

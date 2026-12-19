@@ -1,16 +1,12 @@
 'use client';
 
 import type { DashboardActivityKind, DashboardView, ReadinessStatus } from '@yucampus/types';
-import { Card, StatusPill, Table, Td, Th, cn } from '@yucampus/ui';
+import { Card, CountUp, StatusPill, Table, Td, Th, cn } from '@yucampus/ui';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ReadinessBar, ReadinessPill } from '@/components/readiness';
 import { formatDate, formatDateTime, formatYearLabel, plural } from '@/lib/format';
 
-const RING: Record<ReadinessStatus, string> = {
-  on_track: 'stroke-teal',
-  in_progress: 'stroke-primary',
-  needs_attention: 'stroke-amber-fill',
-};
 
 const DOT: Record<DashboardActivityKind, string> = {
   upload: 'bg-primary',
@@ -23,10 +19,17 @@ const MONTH = new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC'
 
 function ReadinessRing({ percent, status }: { percent: number; status: ReadinessStatus }) {
   const length = 2 * Math.PI * 36;
+  const gradient = `ring-${status}`;
   return (
-    <svg width="84" height="84" viewBox="0 0 88 88" role="img" aria-label={`NAAC readiness ${percent} percent`} className="flex-none">
+    <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label={`NAAC readiness ${percent} percent`} className="flex-none drop-shadow-[0_4px_10px_rgb(43_57_144/0.18)]">
+      <defs>
+        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#2b3990" />
+          <stop offset="100%" stopColor={status === 'needs_attention' ? '#c77a12' : '#0e7068'} />
+        </linearGradient>
+      </defs>
       <circle cx="44" cy="44" r="36" fill="none" strokeWidth="10" className="stroke-primary-soft" />
-      {/* No arc at 0%: a round line end would still draw a dot. */}
+      {/* No arc at 0%: a round line end would still draw a dot. The arc draws itself in (motion rules). */}
       {percent > 0 ? (
         <circle
           cx="44"
@@ -35,9 +38,12 @@ function ReadinessRing({ percent, status }: { percent: number; status: Readiness
           fill="none"
           strokeWidth="10"
           strokeLinecap="round"
-          strokeDasharray={`${(percent / 100) * length} ${length}`}
+          stroke={`url(#${gradient})`}
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - percent / 100)}
           transform="rotate(-90 44 44)"
-          className={RING[status]}
+          className="animate-ring-draw"
+          style={{ ['--ring-length' as string]: length }}
         />
       ) : null}
       <text x="44" y="50" textAnchor="middle" fontSize="19" fontWeight="700" className="fill-ink">
@@ -47,11 +53,36 @@ function ReadinessRing({ percent, status }: { percent: number; status: Readiness
   );
 }
 
-function Stat({ label, value, note, tone }: { label: string; value: number; note: string; tone: 'good' | 'attention' | 'problem' | 'muted' }) {
+const STAT_ICONS = {
+  upload: { path: 'M12 16V4M7 9l5-5 5 5M4 20h16', chip: 'bg-primary-soft text-primary' },
+  clock: { path: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', chip: 'bg-amber-soft text-amber' },
+  missing: { path: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M10 12l4 4M14 12l-4 4', chip: 'bg-red-soft text-red' },
+} as const;
+
+function Stat({
+  label,
+  value,
+  note,
+  tone,
+  icon,
+}: {
+  label: ReactNode;
+  value: number;
+  note: string;
+  tone: 'good' | 'attention' | 'problem' | 'muted';
+  icon: keyof typeof STAT_ICONS;
+}) {
   return (
     <Card className="flex flex-col gap-2 p-5 sm:p-5">
-      <span className="text-[13px] text-muted">{label}</span>
-      <span className="text-[32px] leading-none font-bold tracking-[-0.02em] tabular-nums">{value.toLocaleString('en-IN')}</span>
+      <div className="flex items-start justify-between gap-3">
+        <span className="text-[13px] font-medium text-muted">{label}</span>
+        <span aria-hidden="true" className={cn('flex size-9 flex-none items-center justify-center rounded-control', STAT_ICONS[icon].chip)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="size-[18px]">
+            <path d={STAT_ICONS[icon].path} />
+          </svg>
+        </span>
+      </div>
+      <CountUp value={value} className="text-[32px] leading-none font-extrabold tracking-[-0.02em]" />
       <span
         className={cn(
           'text-xs font-semibold',
@@ -73,12 +104,12 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
   const year = formatYearLabel(view.academicYear.label);
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Key numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Key numbers" className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="flex items-center gap-4 p-5 sm:p-5">
           {naac ? (
             <>
               <ReadinessRing percent={naac.percent} status={naac.status} />
-              <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex min-w-0 flex-col items-start gap-1">
                 <span className="text-[13px] text-muted">NAAC readiness</span>
                 <ReadinessPill status={naac.status} />
                 <span className={cn('text-xs font-semibold', naac.change && naac.change > 0 ? 'text-teal' : 'text-muted')}>
@@ -103,10 +134,15 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
           )}
         </Card>
         <Stat
-          label={`Evidence uploaded in ${year}`}
+          label={
+            <>
+              Evidence uploaded in <span className="whitespace-nowrap">{year}</span>
+            </>
+          }
           value={view.evidence.uploaded}
           note={view.evidence.thisWeek ? `+${view.evidence.thisWeek} this week` : 'None this week'}
           tone={view.evidence.thisWeek ? 'good' : 'muted'}
+          icon="upload"
         />
         <Stat
           label="Waiting for review"
@@ -119,12 +155,14 @@ export function CollegeDashboard({ view, canReview }: { view: DashboardView; can
                 : `Oldest waiting ${plural(view.review.oldestDays, 'day')}`
           }
           tone={view.review.oldestDays && view.review.oldestDays > 3 ? 'attention' : 'muted'}
+          icon="clock"
         />
         <Stat
           label="Missing NAAC documents"
           value={naac?.missingDocuments ?? 0}
           note={naac ? `Across ${plural(naac.metricsWithGaps, 'metric')}` : 'No framework yet'}
           tone={naac?.missingDocuments ? 'problem' : 'good'}
+          icon="missing"
         />
       </section>
 

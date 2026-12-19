@@ -9,7 +9,7 @@ import {
   type TaskStage,
   type TaskView,
 } from '@yucampus/types';
-import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, buttonClasses, cn } from '@yucampus/ui';
+import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, buttonClasses, cn, LoadingBlock } from '@yucampus/ui';
 import { REMINDER_RULES, REPEAT_LABELS, TASK_REMINDERS } from '@yucampus/validation';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -119,7 +119,7 @@ export function TasksScreen() {
           {canAssign ? 'Task board' : 'My tasks'}
         </h2>
         {board.isError ? <Notice tone="error">{errorMessage(board.error)}</Notice> : null}
-        {board.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+        {board.isPending ? <LoadingBlock /> : null}
         {board.data && tasks.length === 0 ? (
           <Card>
             <p className="text-sm text-muted">{canAssign ? 'No tasks yet. Create the first one above.' : 'Nothing to do right now.'}</p>
@@ -353,7 +353,7 @@ function GapsForm({ onDone }: { onDone: (result: GapTasksResult) => void }) {
   });
 
   if (overview.isError) return <Notice tone="error">{errorMessage(overview.error)}</Notice>;
-  if (overview.isPending) return <p className="text-sm text-muted">Loading…</p>;
+  if (overview.isPending) return <LoadingBlock />;
   const criteria = overview.data.criteria.filter((c) => !c.pending);
 
   return (

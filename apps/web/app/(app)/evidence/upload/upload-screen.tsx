@@ -33,6 +33,7 @@ export function UploadScreen() {
     documentKey: params.get('document') || null,
   });
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   // Problems with one field show under that field (QA 2026-11-23); `error` is for everything else.
   const [fileError, setFileError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -159,7 +160,8 @@ export function UploadScreen() {
         title="Upload evidence"
         description="A certificate, report, photo or minutes. Your HOD and IQAC check it before it counts."
       />
-      <Card className="flex max-w-2xl flex-col gap-5">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,42rem)_minmax(0,20rem)]">
+      <Card className="flex flex-col gap-5">
         {task.data ? (
           <Notice tone="info">
             For your task “{task.data.title}”{task.data.documentName ? ` (${task.data.documentName})` : ''}. When it is approved, the
@@ -170,7 +172,7 @@ export function UploadScreen() {
         <div className="flex flex-col gap-3">
           <span className="text-[13px] font-semibold text-muted">File</span>
           {file ? (
-            <div className="flex items-center justify-between gap-3 rounded-control border border-border bg-bg px-3.5 py-3">
+            <div className="flex animate-fade-up items-center justify-between gap-3 rounded-control border border-teal/25 bg-teal-soft/50 px-3.5 py-3">
               <span className="min-w-0 text-sm">
                 <span className="block truncate font-semibold">{file.name}</span>
                 <span className="text-muted">{formatBytes(file.size)}</span>
@@ -180,11 +182,37 @@ export function UploadScreen() {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Button size="lg" variant="secondary" onClick={() => fileInput.current?.click()}>
-                Choose a file
-              </Button>
-              <Button size="lg" variant="secondary" onClick={() => cameraInput.current?.click()}>
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragging(false);
+                  choose(event.dataTransfer.files?.[0]);
+                }}
+                className={cn(
+                  'group flex min-h-40 cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed px-6 py-8 text-center transition-[border-color,background-color,transform] duration-150 ease-soft',
+                  dragging ? 'scale-[1.01] border-primary bg-primary-soft' : 'border-border bg-bg/60 hover:border-primary/50 hover:bg-primary-soft/40',
+                )}
+              >
+                <span className="flex size-14 items-center justify-center rounded-full bg-brand-gradient text-white shadow-button transition-transform duration-150 ease-soft group-hover:-translate-y-0.5">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-6">
+                    <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
+                  </svg>
+                </span>
+                <span className="text-[15px] font-bold text-ink">Choose a file</span>
+                <span className="text-[13px] text-muted">or drag it here from your computer</span>
+              </button>
+              <Button size="lg" variant="secondary" onClick={() => cameraInput.current?.click()} className="sm:self-start">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-5">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+                </svg>
                 Take a photo
               </Button>
             </div>
@@ -271,7 +299,7 @@ export function UploadScreen() {
           <div className="flex flex-col gap-2" role="status">
             <div className="h-2 overflow-hidden rounded-full bg-track" aria-hidden="true">
               <div
-                className="h-full bg-primary transition-[width]"
+                className="h-full bg-brand-gradient transition-[width] duration-300 ease-soft"
                 style={{ width: `${Math.round(phase.progress * 100)}%` }}
               />
             </div>
@@ -284,6 +312,29 @@ export function UploadScreen() {
           </Button>
         </div>
       </Card>
+      <aside aria-label="Tips for good evidence" className="hidden flex-col gap-3 xl:flex">
+        <Card className="flex flex-col gap-3 bg-[linear-gradient(160deg,rgb(43_57_144/0.05),rgb(14_112_104/0.06))]">
+          <h2 className="text-[15px] font-bold">What makes good evidence</h2>
+          <ul className="flex flex-col gap-2.5 text-sm text-secondary">
+            {[
+              'One document per upload, with a title that says what it is.',
+              'The date on the document, so it lands in the right academic year.',
+              'Clear photos: flat, well lit, all four corners in view.',
+              'Link it to a metric if you know it; your reviewer can do it too.',
+            ].map((tip) => (
+              <li key={tip} className="flex gap-2.5">
+                <span aria-hidden="true" className="mt-0.5 flex size-5 flex-none items-center justify-center rounded-full bg-teal-soft text-teal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="size-3">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                </span>
+                {tip}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </aside>
+      </div>
     </>
   );
 }

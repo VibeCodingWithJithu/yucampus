@@ -8,6 +8,12 @@ export interface RoleAssignment {
 }
 
 /** The signed-in person, as returned by GET /auth/me. */
+/**
+ * Version of the Terms of Use and Privacy Policy (apps/web/app/legal). Changing it asks everyone to accept again at
+ * their next sign-in (decided 2026-12-19).
+ */
+export const LEGAL_VERSION = '2026-12-19';
+
 export interface SessionUser {
   id: string;
   name: string;
@@ -23,6 +29,8 @@ export interface SessionUser {
     type: CollegeType;
     subdomain: string;
   };
+  /** Has accepted the current Terms of Use and Privacy Policy (LEGAL_VERSION). */
+  termsAccepted: boolean;
 }
 
 /** Returned by sign-in and refresh. The refresh token travels in an httpOnly cookie, never in this body. */

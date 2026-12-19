@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EvidenceDetail, ReviewQueue } from '@yucampus/types';
-import { Button, Card, Notice, cn } from '@yucampus/ui';
+import { Button, Card, Notice, cn, LoadingBlock, EmptyState } from '@yucampus/ui';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { EvidenceStatus } from '@/components/evidence-status';
@@ -88,12 +88,13 @@ export default function ReviewPage() {
         </Notice>
       ) : null}
       {queue.isError ? <Notice tone="error">{errorMessage(queue.error)}</Notice> : null}
-      {queue.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {queue.isPending ? <LoadingBlock /> : null}
 
       {queue.data && items.length === 0 ? (
         <Card>
-          <h2 className="text-[17px] font-bold">All caught up</h2>
-          <p className="mt-1 text-sm text-secondary">New uploads that need your approval will appear here.</p>
+          <EmptyState icon="check" title="All caught up">
+            New uploads that need your approval will appear here.
+          </EmptyState>
         </Card>
       ) : null}
 
@@ -109,8 +110,8 @@ export default function ReviewPage() {
                     onClick={() => setCurrentId(item.id)}
                     aria-current={item.id === current.id ? 'true' : undefined}
                     className={cn(
-                      'flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-control px-2 py-2 text-left',
-                      item.id === current.id ? 'bg-primary-soft' : 'hover:bg-bg',
+                      'relative flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-control px-2 py-2 text-left transition-colors duration-150',
+                      item.id === current.id ? 'bg-primary-soft before:absolute before:top-2 before:bottom-2 before:-left-1 before:w-1 before:rounded-full before:bg-brand-gradient' : 'hover:bg-bg',
                     )}
                   >
                     <span className="line-clamp-2 text-sm font-semibold">{item.title}</span>
@@ -131,7 +132,7 @@ export default function ReviewPage() {
           <Card className="flex flex-col gap-5">
             {detail.isError ? <Notice tone="error">{errorMessage(detail.error)}</Notice> : null}
             {!detail.data ? (
-              <p className="text-sm text-muted">Loading…</p>
+              <LoadingBlock />
             ) : (
               <>
                 <div className="flex items-start justify-between gap-3">

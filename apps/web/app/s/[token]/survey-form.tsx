@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { PublicSurveyView } from '@yucampus/types';
-import { Button, Card, Notice, cn } from '@yucampus/ui';
+import { Button, Card, Notice, cn, LoadingBlock } from '@yucampus/ui';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { ApiError, api, errorMessage } from '@/lib/api';
@@ -51,7 +51,7 @@ export function SurveyForm() {
       }),
   });
 
-  if (survey.isPending) return <p className="text-sm text-muted">Loading…</p>;
+  if (survey.isPending) return <LoadingBlock />;
   if (survey.isError) return <Notice tone="error">{survey.error instanceof ApiError && survey.error.status === 404 ? 'This survey link is not valid.' : errorMessage(survey.error)}</Notice>;
   const data = survey.data;
   const done = submit.isSuccess || (submit.error instanceof ApiError && submit.error.code === 'already_answered');

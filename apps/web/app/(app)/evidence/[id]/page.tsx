@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EvidenceDetail } from '@yucampus/types';
-import { Button, Card, Field, Notice } from '@yucampus/ui';
+import { Button, Card, Field, Notice, LoadingBlock } from '@yucampus/ui';
 import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { EvidenceStatus } from '@/components/evidence-status';
@@ -33,7 +33,7 @@ export default function EvidencePage() {
       />
       {isNotFound(detail.error) ? <NotFoundCard what="evidence item" backHref="/evidence/mine" backLabel="Back to My uploads" /> : null}
       {detail.isError && !isNotFound(detail.error) ? <Notice tone="error">{errorMessage(detail.error)}</Notice> : null}
-      {detail.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {detail.isPending ? <LoadingBlock /> : null}
       {item ? (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
           <Card className="min-w-0">

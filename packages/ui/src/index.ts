@@ -1,6 +1,6 @@
 export { cn } from './cn';
 export { Button, buttonClasses, type ButtonProps } from './components/button';
-export { Card } from './components/card';
+export { Card, type CardProps } from './components/card';
 export { Checkbox, type CheckboxProps } from './components/checkbox';
 export { Dialog, type DialogProps } from './components/dialog';
 export { Field, inputClasses, type FieldProps } from './components/field';
@@ -9,3 +9,7 @@ export { Notice } from './components/notice';
 export { SelectField, type SelectFieldProps } from './components/select';
 export { StatusPill, type StatusTone } from './components/status-pill';
 export { Table, Td, Th, Tr } from './components/table';
+export { Spinner } from './components/spinner';
+export { LoadingBlock, Skeleton } from './components/skeleton';
+export { EmptyState } from './components/empty-state';
+export { CountUp, ProgressBar } from './components/progress';

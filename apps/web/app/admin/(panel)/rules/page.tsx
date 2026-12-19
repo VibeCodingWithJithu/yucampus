@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { PlatformRulesView } from '@yucampus/types';
-import { Card, Notice, StatusPill, Table, Td, Th } from '@yucampus/ui';
+import { Card, Notice, StatusPill, Table, Td, Th, LoadingBlock } from '@yucampus/ui';
 import { PageHeader } from '@/components/page-header';
 import { errorMessage } from '@/lib/api';
 import { platformApi } from '@/lib/platform-api';
@@ -22,7 +22,7 @@ export default function RulesPage() {
         description="Criteria templates, registers and rule files loaded in YuCampus. They live as versioned files in the code and are loaded on deploy (pnpm rules:import); they cannot be changed here."
       />
       {rules.isError ? <Notice tone="error">{errorMessage(rules.error)}</Notice> : null}
-      {rules.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {rules.isPending ? <LoadingBlock /> : null}
       {data ? (
         <>
           {unchecked ? (

@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ROLE_LABELS, type Page, type Role, type UserCounts, type UserStatus, type UserView } from '@yucampus/types';
-import { Button, Card, Notice, StatusPill, type StatusTone, Table, Td, Th, cn } from '@yucampus/ui';
+import { Button, Card, Notice, StatusPill, type StatusTone, Table, Td, Th, cn, LoadingBlock } from '@yucampus/ui';
 import { useDeferredValue, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { PageHeader } from '@/components/page-header';
@@ -163,7 +163,7 @@ export function UsersScreen() {
               </Notice>
             ) : null}
             {access.isError ? <Notice tone="error">{errorMessage(access.error)}</Notice> : null}
-            {users.isPending ? <p className="text-sm text-muted">Loading people…</p> : null}
+            {users.isPending ? <LoadingBlock /> : null}
             {users.data && users.data.items.length === 0 ? (
               <p className="py-6 text-center text-sm text-secondary">
                 {showRemoved

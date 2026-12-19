@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { COLLEGE_TYPES, type PlatformCollegeDetail, type PlatformCollegeRow } from '@yucampus/types';
-import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, Table, Td, Th } from '@yucampus/ui';
+import { Button, Card, Dialog, Field, Notice, SelectField, StatusPill, Table, Td, Th, LoadingBlock } from '@yucampus/ui';
 import { type CreateCollegeInput, PLANS, createCollegeSchema } from '@yucampus/validation';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
@@ -42,7 +42,7 @@ export default function CollegesPage() {
         </SelectField>
       </Card>
       {list.isError ? <Notice tone="error">{errorMessage(list.error)}</Notice> : null}
-      {list.isPending ? <p className="text-sm text-muted">Loading…</p> : null}
+      {list.isPending ? <LoadingBlock /> : null}
       {list.data ? (
         <Card aria-labelledby="colleges-h" className="flex min-w-0 flex-col gap-3">
           <h2 id="colleges-h" className="text-[17px] font-bold">

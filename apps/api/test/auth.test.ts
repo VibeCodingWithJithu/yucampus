@@ -4,7 +4,7 @@ import 'reflect-metadata';
 import { HttpException } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Role } from '@yucampus/types';
+import { LEGAL_VERSION, type Role } from '@yucampus/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuthService } from '../src/auth/auth.service.js';
 import { IS_PUBLIC, REQUIRED_ACCESS } from '../src/auth/decorators.js';
@@ -358,5 +358,18 @@ describe('guards', () => {
     const request = withRoles('iqac') as { user: { grants?: unknown[] } };
     await rolesGuard.canActivate(contextFor({}, request));
     expect(request.user.grants?.length).toBeGreaterThan(0);
+  });
+});
+
+// Terms of Use and Privacy Policy acceptance (DPDP consent, decided 2026-12-19).
+describe('terms consent', () => {
+  it('asks once, records the version, and refuses an old version', async () => {
+    const { session } = await auth.loginWithPassword('sample', 'nba@sample-college.example', SAMPLE_PASSWORD);
+    expect(session.user.termsAccepted).toBe(false);
+    const actor = { id: session.user.id, collegeId: session.user.college.id, roles: session.user.roles };
+    expect(await codeOf(auth.acceptTerms(actor, '2000-01-01'))).toBe('terms_changed');
+    const after = await auth.acceptTerms(actor, LEGAL_VERSION);
+    expect(after.termsAccepted).toBe(true);
+    expect((await auth.loginWithPassword('sample', 'nba@sample-college.example', SAMPLE_PASSWORD)).session.user.termsAccepted).toBe(true);
   });
 });

@@ -20,9 +20,10 @@ export function ReadinessBar({ percent, status, label }: { percent: number; stat
       aria-valuenow={percent}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-2 overflow-hidden rounded-full bg-track"
+      className="h-2.5 overflow-hidden rounded-full bg-track"
     >
-      <div className={cn('h-full rounded-full', STATUS[status].bar)} style={{ width: `${percent}%` }} />
+      {/* Grows from zero the first time it shows (docs/DESIGN_SYSTEM.md, motion). */}
+      <div className={cn('h-full origin-left animate-grow-x rounded-full', STATUS[status].bar)} style={{ width: `${percent}%` }} />
     </div>
   );
 }
@@ -32,10 +33,15 @@ export function UnverifiedNotice({ sourceTitle }: { sourceTitle: string }) {
   return (
     <div
       role="note"
-      className="rounded-card border-2 border-amber-fill bg-amber-soft px-4 py-3 text-sm text-amber-strong"
+      className="flex animate-fade-up gap-3 rounded-card border border-amber-fill/40 bg-amber-soft px-4 py-3 text-sm text-amber-strong shadow-card"
     >
-      <span className="font-bold">Not yet checked against the official manual. </span>
-      {sourceTitle} Check the numbers with your IQAC before using them for a submission.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 size-4 flex-none text-amber-fill">
+        <path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      </svg>
+      <p>
+        <span className="font-bold">Not yet checked against the official manual. </span>
+        {sourceTitle} Check the numbers with your IQAC before using them for a submission.
+      </p>
     </div>
   );
 }

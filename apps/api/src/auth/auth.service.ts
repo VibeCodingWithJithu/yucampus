@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { SessionResponse, SessionUser } from '@yucampus/types';
+import { LEGAL_VERSION, type SessionResponse, type SessionUser } from '@yucampus/types';
 import { apiError } from '../common/api-error.js';
 import { AppConfig } from '../config.js';
 import { PermissionsService } from '../permissions/permissions.service.js';
@@ -217,6 +217,18 @@ export class AuthService {
     );
   }
 
+  /** Records that the person accepted the current Terms of Use and Privacy Policy (DPDP consent, 2026-12-19). */
+  async acceptTerms(auth: AuthUser, version: string): Promise<SessionUser> {
+    if (version !== LEGAL_VERSION) throw apiError(409, 'terms_changed', 'The terms were updated. Reload the page to read the new version.');
+    await this.prisma.forTenant(auth.collegeId, async (db) => {
+      await db.user.update({ where: { id: auth.id }, data: { termsVersion: version, termsAcceptedAt: new Date() } });
+      await db.auditLog.create({
+        data: { collegeId: auth.collegeId, userId: auth.id, entity: 'user', entityId: auth.id, action: 'accept_terms', after: { version } },
+      });
+    });
+    return this.me(auth);
+  }
+
   async me(auth: AuthUser): Promise<SessionUser> {
     const user = await this.prisma.forTenant(auth.collegeId, (db) => this.loadUser(db, auth.collegeId, auth.id));
     if (!user) throw signedOut();
@@ -307,10 +319,12 @@ export class AuthService {
         status: true,
         roles: { select: { role: true, departmentId: true }, orderBy: { role: 'asc' } },
         college: { select: { id: true, name: true, type: true, subdomain: true } },
+        termsVersion: true,
       },
     });
     if (!user?.college) return null;
     const permissions = await this.permissions.grantsFor(collegeId, user.roles, db);
-    return { ...user, permissions, college: user.college };
+    const { termsVersion, ...rest } = user;
+    return { ...rest, permissions, college: user.college, termsAccepted: termsVersion === LEGAL_VERSION };
   }
 }

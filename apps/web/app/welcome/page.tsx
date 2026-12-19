@@ -1,6 +1,7 @@
 import { Logo, buttonClasses, cn } from '@yucampus/ui';
 import type { Metadata } from 'next';
 import { ROOT_DOMAIN } from '@/lib/tenant';
+import Link from 'next/link';
 
 // The product page (decided 2026-11-17): shown at the root of yucampus.<rootDomain> through a rewrite in
 // next.config.ts. Content follows the YuCampus brochure (2026-11), limited to what is built: no made-up
@@ -578,6 +579,10 @@ export default function WelcomePage() {
           <p>
             NAAC, NBA, NIRF and AISHE are names of their respective bodies. YuCampus is independent and not affiliated with
             them. Screens show sample data.
+          </p>
+          <p>
+            <Link href="/legal/terms" className="font-semibold text-primary">Terms of Use</Link> ·{' '}
+            <Link href="/legal/privacy" className="font-semibold text-primary">Privacy Policy</Link>
           </p>
         </div>
       </footer>

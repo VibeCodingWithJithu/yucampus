@@ -43,8 +43,8 @@ export function PageHeader({
         ) : eyebrow ? (
           <p className="text-[13px] text-muted">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-1 text-[28px] leading-tight font-bold tracking-[-0.01em]">{title}</h1>
-        {description ? <p className="mt-1.5 max-w-prose text-[15px] text-muted">{description}</p> : null}
+        <h1 className="mt-1 text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
+        {description ? <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
     </header>

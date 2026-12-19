@@ -35,6 +35,7 @@ const ACTION_LABELS: Record<string, string> = {
   password_chosen: 'Chose a password',
   password_reset: 'Reset the password',
   remove_access: 'Removed access',
+  accept_terms: 'Accepted the terms',
   restore_access: 'Restored access',
   update_profile: 'Changed the profile',
   set_frameworks: 'Changed frameworks',
